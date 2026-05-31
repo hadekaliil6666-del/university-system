@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الأدمن - النظام الجامعي الإلكتروني</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container small">
+        <div class="header">
+            <h1>👨‍💼 تسجيل حساب أدمن</h1>
+            <p>للإدارة فقط</p>
+        </div>
+
+        <div class="form">
+            <h2>إنشاء حساب أدمن</h2>
+            <form id="register-form">
+                <div class="form-group">
+                    <label>الاسم:</label>
+                    <input type="text" id="name" required placeholder="الاسم الكامل">
+                </div>
+                <div class="form-group">
+                    <label>البريد الإلكتروني:</label>
+                    <input type="email" id="email" required placeholder="admin@university.com">
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور:</label>
+                    <input type="password" id="password" required placeholder="********">
+                </div>
+                <button type="submit" class="btn btn-primary">إنشاء حساب أدمن</button>
+                <div id="register-error" class="error"></div>
+                <div id="register-success" class="success"></div>
+            </form>
+            
+            <div style="margin-top: 20px; text-align: center;">
+                <p>لديك حساب؟ <a href="login.html">تسجيل الدخول</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorDiv = document.getElementById('register-error');
+            const successDiv = document.getElementById('register-success');
+            errorDiv.textContent = '';
+            successDiv.textContent = '';
+
+            const data = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                role: 'admin'
+            };
+
+            try {
+                const response = await fetch(API_URL + '/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    successDiv.textContent = '✅ تم إنشاء حساب الأدمن بنجاح! جاري التحويل لتسجيل الدخول...';
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1500);
+                } else {
+                    errorDiv.textContent = result.error || 'خطأ في إنشاء الحساب';
+                }
+            } catch (error) {
+                errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

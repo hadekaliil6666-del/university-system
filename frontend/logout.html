@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الخروج - النظام الجامعي الإلكتروني</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👋 تم تسجيل الخروج</h1>
+        </div>
+
+        <div class="form" style="text-align: center; padding: 30px;">
+            <p style="font-size: 18px; margin-bottom: 30px;">تم تسجيل خروجك بنجاح!</p>
+            
+            <a href="login.html" class="btn btn-primary" style="text-decoration: none; display: inline-block; padding: 12px 30px;">تسجيل الدخول مرة أخرى</a>
+        </div>
+    </div>
+
+    <script>
+        // مسح بيانات المستخدم من localStorage
+        localStorage.removeItem('user');
+        localStorage.removeItem('student_number');
+        
+        // إعادة توجيه تلقائية بعد 3 ثواني
+        setTimeout(() => {
+            window.location.href = 'login.html';
+        }, 3000);
+    </script>
+</body>
+</html>

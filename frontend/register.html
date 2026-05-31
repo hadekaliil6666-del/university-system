@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إنشاء حساب طالب - النظام الجامعي الإلكتروني</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container small">
+        <div class="header">
+            <h1>🎓 النظام الجامعي الإلكتروني</h1>
+            <p>الجامعة الافتراضية</p>
+        </div>
+
+        <div class="form">
+            <h2>إنشاء حساب طالب جديد</h2>
+            <form id="register-form">
+                <div class="form-group">
+                    <label>الاسم الكامل:</label>
+                    <input type="text" id="register-name" required placeholder="الاسم الثلاثي">
+                </div>
+                
+                <div class="form-group">
+                    <label>البريد الإلكتروني:</label>
+                    <input type="email" id="register-email" required placeholder="example@university.com">
+                </div>
+                
+                <div class="form-group">
+                    <label>كلمة المرور:</label>
+                    <input type="password" id="register-password" required placeholder="********">
+                </div>
+                
+                <div class="form-group">
+                    <label>تأكيد كلمة المرور:</label>
+                    <input type="password" id="register-confirm" required placeholder="********">
+                </div>
+                
+                <button type="submit" class="btn btn-success">إنشاء حساب</button>
+                <div id="register-error" class="error"></div>
+            </form>
+            
+            <div style="margin-top: 20px; text-align: center;">
+                <p>لديك حساب بالفعل؟ <a href="login.html">تسجيل الدخول</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorDiv = document.getElementById('register-error');
+            errorDiv.textContent = 'جاري المعالجة...';
+            
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const confirm = document.getElementById('register-confirm').value;
+            
+            if (password !== confirm) {
+                errorDiv.textContent = 'كلمات المرور غير متطابقة';
+                return;
+            }
+            
+            try {
+                const response = await fetch(API_URL + '/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        name: name, 
+                        email: email, 
+                        password: password, 
+                        role: 'student' 
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    errorDiv.className = 'success';
+                    errorDiv.textContent = '✅ تم إنشاء الحساب بنجاح! جاري التحويل لتسجيل الدخول...';
+                    
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1500);
+                } else {
+                    errorDiv.className = 'error';
+                    errorDiv.textContent = data.error || 'خطأ في إنشاء الحساب';
+                }
+            } catch (error) {
+                errorDiv.className = 'error';
+                errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الطالب - النظام الجامعي الإلكتروني</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tab-btn {
+            padding: 12px 24px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .courses-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .course-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        .course-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .course-card p {
+            margin: 8px 0;
+            color: #555;
+        }
+        
+        .course-card .course-code {
+            background: #667eea;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+        
+        .course-card .program {
+            background: #f0f0f0;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+        
+        .btn-enroll {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .btn-enroll:hover {
+            opacity: 0.9;
+        }
+        
+        .btn-enroll.disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .grade-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .grade-excellent {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .grade-good {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .grade-fail {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 18px;
+        }
+        
+        .student-info {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .student-info h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container admin-container">
+        <div class="header">
+            <h1>👨‍🎓 لوحة الطالب</h1>
+            <p>النظام الجامعي الإلكتروني</p>
+        </div>
+
+        <div class="student-info">
+            <h2>👤 معلوماتي</h2>
+            <p><strong>الاسم:</strong> <span id="student-name">جاري التحميل...</span></p>
+            <p><strong>البريد:</strong> <span id="student-email">جاري التحميل...</span></p>
+            <p><strong>الرقم الجامعي:</strong> <span id="student-number">-</span></p>
+            <p><strong>البرنامج:</strong> <span id="student-program">جاري التحميل...</span></p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('courses')">📚 المواد المتاحة</button>
+            <button class="tab-btn" onclick="showTab('enrolled')">✅ مواد مسجل فيها</button>
+            <button class="tab-btn" onclick="showTab('grades')">📊 درجاتي</button>
+        </div>
+
+        <div id="courses-tab" class="tab-content active">
+            <h2>المواد المتاحة للتسجيل</h2>
+            <div id="available-courses" class="courses-grid">
+                <p style="text-align: center;">جاري التحميل...</p>
+            </div>
+        </div>
+
+        <div id="enrolled-tab" class="tab-content">
+            <h2>المواد المسجل فيها</h2>
+            <div id="enrolled-courses" class="courses-grid">
+                <p style="text-align: center;">جاري التحميل...</p>
+            </div>
+        </div>
+
+        <div id="grades-tab" class="tab-content">
+            <h2>درجات الامتحانات</h2>
+            <div id="grades-container" class="courses-grid">
+                <p style="text-align: center;">جاري التحميل...</p>
+            </div>
+        </div>
+
+        <div style="margin-top: 30px; text-align: center;">
+            <button class="btn btn-danger" onclick="logout()">تسجيل خروج</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+
+        fetch(API_URL + '/me', { credentials: 'include' })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.user || data.user.role !== 'student') {
+                    window.location.href = '../login.html';
+                } else {
+                    loadStudentInfo();
+                    loadAvailableCourses();
+                }
+            })
+            .catch(() => {
+                window.location.href = '../login.html';
+            });
+
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '../login.html';
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + '-tab').classList.add('active');
+            
+            if (tab === 'courses') loadAvailableCourses();
+            if (tab === 'enrolled') loadEnrolledCourses();
+            if (tab === 'grades') loadGrades();
+        }
+
+        async function loadStudentInfo() {
+            try {
+                const response = await fetch(API_URL + '/student/profile', { credentials: 'include' });
+                
+                if (response.ok) {
+                    const profile = await response.json();
+                    
+                    document.getElementById('student-name').textContent = profile.name || '-';
+                    document.getElementById('student-email').textContent = profile.email || '-';
+                    document.getElementById('student-number').textContent = profile.student_number || '-';
+                    
+                    const programNames = { 
+                        '1': 'تقانة المعلومات (BAIT)', 
+                        '2': 'علوم الحاسب (BIT)',
+                        '3': 'الشبكات',
+                        '4': 'الذكاء الاصطناعي'
+                    };
+                    document.getElementById('student-program').textContent = programNames[profile.program_id] || 'غير محدد';
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+
+        async function loadAvailableCourses() {
+            try {
+                const response = await fetch(API_URL + '/student/courses', { credentials: 'include' });
+                
+                if (!response.ok) {
+                    document.getElementById('available-courses').innerHTML = 
+                        '<div class="no-results">لا توجد مواد متاحة أو لم يتم تحديد برنامج</div>';
+                    return;
+                }
+                
+                const courses = await response.json();
+                const container = document.getElementById('available-courses');
+                
+                if (!courses || courses.length === 0) {
+                    container.innerHTML = '<div class="no-results">لا توجد مواد متاحة للتسجيل</div>';
+                    return;
+                }
+                
+                container.innerHTML = courses.map(course => `
+                    <div class="course-card">
+                        <div class="course-code">${course.code}</div>
+                        <h3>${course.name}</h3>
+                        <p><strong>البرنامج:</strong> <span class="program">${course.program_name || 'غير محدد'}</span></p>
+                        <button class="btn-enroll" onclick="enrollCourse(${course.id}, this)">📝 تسجيل في المادة</button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                document.getElementById('available-courses').innerHTML = 
+                    '<div class="no-results">خطأ في التحميل: ' + error.message + '</div>';
+            }
+        }
+
+        async function enrollCourse(courseId, btn) {
+            if (btn.classList.contains('disabled')) return;
+            
+            btn.classList.add('disabled');
+            btn.textContent = '⏳ جاري التسجيل...';
+            
+            try {
+                const response = await fetch(API_URL + '/student/enroll', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ course_id: courseId })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('✅ ' + result.message);
+                    btn.textContent = '✅ تم التسجيل';
+                    loadAvailableCourses();
+                } else {
+                    const result = await response.json();
+                    alert('❌ ' + result.error);
+                    btn.classList.remove('disabled');
+                    btn.textContent = '📝 تسجيل في المادة';
+                }
+            } catch (error) {
+                alert('❌ خطأ في الاتصال');
+                btn.classList.remove('disabled');
+                btn.textContent = '📝 تسجيل في المادة';
+            }
+        }
+
+        async function loadEnrolledCourses() {
+            try {
+                const response = await fetch(API_URL + '/student/enrollments', { credentials: 'include' });
+                
+                if (!response.ok) {
+                    document.getElementById('enrolled-courses').innerHTML = 
+                        '<div class="no-results">خطأ في التحميل</div>';
+                    return;
+                }
+                
+                const enrollments = await response.json();
+                const container = document.getElementById('enrolled-courses');
+                
+                if (!enrollments || enrollments.length === 0) {
+                    container.innerHTML = '<div class="no-results">لم تسجل في أي مادة بعد</div>';
+                    return;
+                }
+                
+                container.innerHTML = enrollments.map(enrollment => `
+                    <div class="course-card">
+                        <div class="course-code">${enrollment.code}</div>
+                        <h3>${enrollment.course_name}</h3>
+                        <p><strong>تاريخ التسجيل:</strong> ${new Date(enrollment.enrolled_at).toLocaleDateString('ar-EG')}</p>
+                        ${enrollment.exam_score !== null ? `<p><strong>الدرجة:</strong> ${enrollment.exam_score}%</p>` : ''}
+                    </div>
+                `).join('');
+            } catch (error) {
+                document.getElementById('enrolled-courses').innerHTML = 
+                    '<div class="no-results">خطأ في التحميل: ' + error.message + '</div>';
+            }
+        }
+
+        async function loadGrades() {
+            try {
+                const response = await fetch(API_URL + '/student/enrollments', { credentials: 'include' });
+                
+                if (!response.ok) {
+                    document.getElementById('grades-container').innerHTML = 
+                        '<div class="no-results">خطأ في التحميل</div>';
+                    return;
+                }
+                
+                const enrollments = await response.json();
+                const container = document.getElementById('grades-container');
+                
+                if (!enrollments || enrollments.length === 0) {
+                    container.innerHTML = '<div class="no-results">لم تسجل في أي مادة بعد</div>';
+                    return;
+                }
+                
+                container.innerHTML = enrollments.map(enrollment => {
+                    let gradeBadge = '';
+                    if (enrollment.exam_score !== null) {
+                        if (enrollment.exam_score >= 90) {
+                            gradeBadge = '<span class="grade-badge grade-excellent">✅ ممتاز ' + enrollment.exam_score + '%</span>';
+                        } else if (enrollment.exam_score >= 70) {
+                            gradeBadge = '<span class="grade-badge grade-good">✅ جيد ' + enrollment.exam_score + '%</span>';
+                        } else {
+                            gradeBadge = '<span class="grade-badge grade-fail">❌ ' + enrollment.exam_score + '%</span>';
+                        }
+                    } else {
+                        gradeBadge = '<span class="grade-badge grade-good">⏳ لم يقدم الامتحان بعد</span>';
+                    }
+                    
+                    return `
+                        <div class="course-card">
+                            <div class="course-code">${enrollment.code}</div>
+                            <h3>${enrollment.course_name}</h3>
+                            <p><strong>تاريخ التسجيل:</strong> ${new Date(enrollment.enrolled_at).toLocaleDateString('ar-EG')}</p>
+                            ${gradeBadge}
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                document.getElementById('grades-container').innerHTML = 
+                    '<div class="no-results">خطأ في التحميل: ' + error.message + '</div>';
+            }
+        }
+    </script>
+</body>
+</html>

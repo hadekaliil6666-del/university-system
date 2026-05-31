@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بيانات الطالب - النظام الجامعي الإلكتروني</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 id="page-title">📝 إدخال بيانات الطالب</h1>
+            <p id="page-desc">اكمل بياناتك لتقديم طلب القبول</p>
+        </div>
+
+        <div class="tab-content active" style="padding: 30px;">
+            <form id="request-form" class="form" style="display: block;">
+                <h2>البيانات الشخصية</h2>
+                
+                <div class="form-group">
+                    <label>البريد الإلكتروني:</label>
+                    <input type="email" id="email" readonly style="background: #f0f0f0; font-weight: bold;">
+                </div>
+
+                <div class="form-group">
+                    <label>الاسم الأول:</label>
+                    <input type="text" id="first-name" required placeholder="الاسم الأول">
+                </div>
+
+                <div class="form-group">
+                    <label>اسم الأب:</label>
+                    <input type="text" id="father-name" required placeholder="اسم الأب">
+                </div>
+
+                <div class="form-group">
+                    <label>اسم الأم:</label>
+                    <input type="text" id="mother-name" required placeholder="اسم الأم">
+                </div>
+
+                <div class="form-group">
+                    <label>العمر:</label>
+                    <input type="number" id="age" required min="16" max="100" placeholder="18">
+                </div>
+
+                <div class="form-group">
+                    <label>رقم الهاتف:</label>
+                    <input type="tel" id="phone" required placeholder="+966501234567">
+                </div>
+
+                <div class="form-group">
+                    <label>الشهادة:</label>
+                    <select id="certificate" required>
+                        <option value="">اختر الشهادة</option>
+                        <option value="ثانوية عامة">ثانوية عامة</option>
+                        <option value="دبلوم">دبلوم</option>
+                        <option value="بكالوريوس">بكالوريوس</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>معدل الشهادة:</label>
+                    <input type="number" id="grade" required min="0" max="100" step="0.01" placeholder="85.5">
+                </div>
+
+                <div class="form-group">
+                    <label>البرنامج الدراسي:</label>
+                    <select id="program_id" required>
+                        <option value="">اختر البرنامج</option>
+                        <option value="1">تقانة المعلومات (BAIT)</option>
+                        <option value="2">تقانية الاتصالات (BIT)</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="submit-btn" class="btn btn-primary">إرسال طلب القبول</button>
+                <div id="request-error" class="error"></div>
+                <div id="request-success" class="success"></div>
+            </form>
+
+            <div id="data-display" style="display: none;">
+                <h2 style="margin-bottom: 20px;">📊 بياناتك المسجلة</h2>
+                
+                <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+                    <thead>
+                        <tr style="background: #667eea; color: white;">
+                            <th style="padding: 12px; border: 1px solid #ddd;">الحقل</th>
+                            <th style="padding: 12px; border: 1px solid #ddd;">القيمة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-data">
+                    </tbody>
+                </table>
+
+                <div id="status-badge" style="margin-top: 20px; padding: 15px; border-radius: 5px; font-weight: bold; text-align: center;"></div>
+            </div>
+
+            <div style="margin-top: 20px; text-align: center;">
+                <a href="../logout.html" class="btn btn-danger" style="text-decoration: none; display: inline-block; padding: 10px 20px;">تسجيل خروج</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+        if (!user.id) {
+            window.location.href = '../login.html';
+        }
+
+                    async function loadStudentData() {
+                try {
+                    console.log('Fetching student data...');
+                    const response = await fetch(API_URL + '/student/data', {
+                        method: 'GET',
+                        credentials: 'include'
+                    });
+
+                    console.log('Response status:', response.status);
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Student data received:', data);
+                        console.log('has_data:', data.has_data);
+                        console.log('first_name:', data.first_name);
+
+                        // التحقق مما إذا قدم طلب فعلياً (first_name غير فارغ)
+                        if (data.has_data && data.first_name && data.first_name.trim() !== '') {
+                            console.log('Showing data display');
+                            showDataDisplay(data);
+                        } else {
+                            console.log('No data, showing form');
+                            showForm(data);
+                        }
+                    } else if (response.status === 404) {
+                        console.log('404, showing form');
+                        showForm();
+                    } else {
+                        console.error('Error response:', response.status);
+                        showForm();
+                    }
+                } catch (error) {
+                    console.error('Error loading student data:', error);
+                    showForm();
+                }
+            }
+        function showForm(data = {}) {
+            document.getElementById('request-form').style.display = 'block';
+            document.getElementById('data-display').style.display = 'none';
+            document.getElementById('page-title').textContent = '📝 إدخال بيانات الطالب';
+            document.getElementById('page-desc').textContent = 'اكمل بياناتك لتقديم طلب القبول';
+
+            document.getElementById('email').value = data.email || user.email || '';
+            document.getElementById('first-name').value = data.first_name || '';
+            document.getElementById('father-name').value = data.father_name || '';
+            document.getElementById('mother-name').value = data.mother_name || '';
+            document.getElementById('age').value = data.age || '';
+            document.getElementById('phone').value = data.phone || '';
+            document.getElementById('certificate').value = data.certificate || '';
+            document.getElementById('grade').value = data.grade || '';
+            document.getElementById('program_id').value = data.program_id || '';
+        }
+
+        function showDataDisplay(data) {
+            document.getElementById('request-form').style.display = 'none';
+            document.getElementById('data-display').style.display = 'block';
+            document.getElementById('page-title').textContent = '📊 بياناتك المسجلة';
+            document.getElementById('page-desc').textContent = 'تم تقديم طلبك بانتظار موافقة الإدارة';
+
+            const statusBadge = document.getElementById('status-badge');
+            
+            if (data.status === 'accepted') {
+                statusBadge.style.background = '#d4edda';
+                statusBadge.style.color = '#155724';
+                statusBadge.innerHTML = '✅ تم قبول طلبك بنجاح! أنت الآن طالب مقبول.<br><br>' +
+                    '<a href="dashboard.html" class="btn btn-success" style="text-decoration: none; padding: 12px 30px; display: inline-block; margin-top: 10px;">الذهاب لـ لوحة الطالب →</a>';
+                
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 3000);
+                
+            } else if (data.status === 'rejected') {
+                statusBadge.style.background = '#f8d7da';
+                statusBadge.style.color = '#721c24';
+                statusBadge.textContent = '❌ تم رفض طلبك. يرجى مراجعة البيانات ومحاولة مجدداً.';
+            } else {
+                statusBadge.style.background = '#fff3cd';
+                statusBadge.style.color = '#856404';
+                statusBadge.textContent = '⏳ طلبك قيد المراجعة بانتظار موافقة الإدارة.';
+            }
+
+            const tbody = document.getElementById('student-data');
+            tbody.innerHTML = `
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">البريد الإلكتروني</td><td style="padding: 10px; border: 1px solid #ddd;">${data.email || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">الاسم الأول</td><td style="padding: 10px; border: 1px solid #ddd;">${data.first_name || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">اسم الأب</td><td style="padding: 10px; border: 1px solid #ddd;">${data.father_name || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">اسم الأم</td><td style="padding: 10px; border: 1px solid #ddd;">${data.mother_name || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">العمر</td><td style="padding: 10px; border: 1px solid #ddd;">${data.age || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">رقم الهاتف</td><td style="padding: 10px; border: 1px solid #ddd;">${data.phone || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">الشهادة</td><td style="padding: 10px; border: 1px solid #ddd;">${data.certificate || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">معدل الشهادة</td><td style="padding: 10px; border: 1px solid #ddd;">${data.grade || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd;">البرنامج</td><td style="padding: 10px; border: 1px solid #ddd;">${data.program_name || ''}</td></tr>
+                <tr><td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">حالة الطلب</td><td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">${data.status === 'pending' ? '⏳ قيد المراجعة' : data.status === 'accepted' ? '✅ مقبول' : '❌ مرفوض'}</td></tr>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStudentData();
+        });
+
+        document.getElementById('request-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorDiv = document.getElementById('request-error');
+            const successDiv = document.getElementById('request-success');
+            errorDiv.textContent = '';
+            successDiv.textContent = '';
+
+            const formData = {
+                first_name: document.getElementById('first-name').value,
+                father_name: document.getElementById('father-name').value,
+                mother_name: document.getElementById('mother-name').value,
+                age: parseInt(document.getElementById('age').value),
+                phone: document.getElementById('phone').value,
+                certificate: document.getElementById('certificate').value,
+                grade: parseFloat(document.getElementById('grade').value),
+                program_id: parseInt(document.getElementById('program_id').value)
+            };
+
+            console.log('Sending data:', formData);
+
+            try {
+                const response = await fetch(API_URL + '/student/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    successDiv.textContent = '✅ تم إرسال طلب القبول بنجاح!';
+                    loadStudentData();
+                } else {
+                    errorDiv.textContent = result.error || 'خطأ في إرسال الطلب';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

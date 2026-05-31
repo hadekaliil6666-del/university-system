@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الإدارة - النظام الجامعي الإلكتروني</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card .number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .label {
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .quick-link {
+            display: block;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 16px;
+            transition: transform 0.3s;
+        }
+        
+        .quick-link:hover {
+            transform: translateY(-3px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container admin-container">
+        <div class="header">
+            <h1>👨‍💼 لوحة الإدارة</h1>
+            <p>النظام الجامعي الإلكتروني</p>
+        </div>
+
+
+        <h2 style="text-align: center; margin-bottom: 20px;">روابط سريعة</h2>
+        <div class="quick-links">
+            <a href="requests.html" class="quick-link">📋 طلبات القبول</a>
+            <a href="students.html" class="quick-link">🎓 الطلاب المقبولين</a>
+            <a href="courses.html" class="quick-link">📚 إدارة المواد</a>
+            <a href="instructors.html" class="quick-link">👨‍🏫 المدرسين</a>
+        </div>
+
+        <div style="margin-top: 30px; text-align: center;">
+            <button class="btn btn-danger" onclick="logout()" style="padding: 12px 30px;">تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+
+        // التحقق من تسجيل الدخول
+        fetch(API_URL + '/me', { credentials: 'include' })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.user || data.user.role !== 'admin') {
+                    window.location.href = '../login.html';
+                }
+            })
+            .catch(() => {
+                window.location.href = '../login.html';
+            });
+
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '../login.html';
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch(API_URL + '/admin/stats', { credentials: 'include' });
+                
+                if (response.ok) {
+                    const stats = await response.json();
+                    document.getElementById('total-students').textContent = stats.total_students || 0;
+                    document.getElementById('total-courses').textContent = stats.total_courses || 0;
+                    document.getElementById('total-admins').textContent = stats.total_admins || 0;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadPendingRequests() {
+            try {
+                const response = await fetch(API_URL + '/admin/requests', { credentials: 'include' });
+                
+                if (response.ok) {
+                    const requests = await response.json();
+                    const pending = requests.filter(r => r.status === 'pending').length;
+                    document.getElementById('pending-requests').textContent = pending;
+                }
+            } catch (error) {
+                console.error('Error loading requests:', error);
+            }
+        }
+
+        loadStats();
+        loadPendingRequests();
+    </script>
+</body>
+</html>

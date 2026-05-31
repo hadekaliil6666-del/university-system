@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الطلاب المقبولين - النظام الجامعي الإلكتروني</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filters input,
+        .filters select {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .filters input:focus,
+        .filters select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn-filter {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .student-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .student-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .student-card p {
+            margin: 8px 0;
+            color: #555;
+        }
+        
+        .student-card .student-number {
+            background: #667eea;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+        
+        .student-card .program {
+            background: #f0f0f0;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container admin-container">
+        <div class="header">
+            <h1>👨‍🎓 الطلاب </h1>
+            <p>النظام الجامعي الإلكتروني</p>
+        </div>
+         <div class="quick-links">
+            <a href="requests.html" class="quick-link">📋 طلبات القبول</a>
+            <a href="students.html" class="quick-link">🎓 الطلاب المقبولين</a>
+            <a href="courses.html" class="quick-link">📚 إدارة المواد</a>
+        </div>
+
+        <h2 style="margin-bottom: 20px;">قائمة الطلاب المقبولين</h2>
+        
+        <div class="filters">
+            <input type="text" id="search-input" placeholder="بحث عن اسم الطالب أو الرقم الجامعي...">
+            <select id="program-filter">
+                <option value="">جميع البرامج</option>
+                <option value="1">bait </option>
+                <option value="2">bit    </option>
+                
+            </select>
+            <button class="btn-filter" onclick="filterStudents()">بحث</button>
+        </div>
+
+        <div id="students-container" class="students-grid">
+            <p style="text-align: center;">جاري التحميل...</p>
+        </div>
+
+        <div style="margin-top: 30px; text-align: center;">
+            <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة للرئيسية</button>
+            <button class="btn btn-danger" onclick="logout()">تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+
+        fetch(API_URL + '/me', { credentials: 'include' })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.user || data.user.role !== 'admin') {
+                    window.location.href = '../login.html';
+                }
+            })
+            .catch(() => {
+                window.location.href = '../login.html';
+            });
+
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '../login.html';
+        }
+
+        async function filterStudents() {
+            const search = document.getElementById('search-input').value;
+            const program_id = document.getElementById('program-filter').value;
+            
+            let url = API_URL + '/admin/accepted-students?';
+            if (search) url += `search=${encodeURIComponent(search)}&`;
+            if (program_id) url += `program_id=${program_id}`;
+            
+            try {
+                const response = await fetch(url, { credentials: 'include' });
+                
+                if (!response.ok) {
+                    document.getElementById('students-container').innerHTML = 
+                        '<div class="no-results">خطأ في التحميل</div>';
+                    return;
+                }
+                
+                const students = await response.json();
+                const container = document.getElementById('students-container');
+                
+                if (!students || students.length === 0) {
+                    container.innerHTML = '<div class="no-results">لا يوجد طلاب مقبولين</div>';
+                    return;
+                }
+                
+                container.innerHTML = students.map(student => `
+                    <div class="student-card">
+                        <div class="student-number">🎓 ${student.student_number || 'غير محدد'}</div>
+                        <h3>${student.first_name || student.father_name || student.name || 'طالب غير معروف'}</h3>
+                        <p><strong>البريد:</strong> ${student.email}</p>
+                        <p><strong>البرنامج:</strong> <span class="program">${student.program_name || 'غير محدد'}</span></p>
+                        ${student.phone ? `<p><strong>الهاتف:</strong> ${student.phone}</p>` : ''}
+                        ${student.age ? `<p><strong>العمر:</strong> ${student.age}</p>` : ''}
+                        ${student.grade ? `<p><strong>المعدل:</strong> ${student.grade}%</p>` : ''}
+                    </div>
+                `).join('');
+            } catch (error) {
+                document.getElementById('students-container').innerHTML = 
+                    '<div class="no-results">خطأ في التحميل: ' + error.message + '</div>';
+            }
+        }
+
+        filterStudents();
+
+        document.getElementById('search-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') filterStudents();
+        });
+    </script>
+</body>
+</html>
