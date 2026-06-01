@@ -13,6 +13,7 @@
             <p>الجامعة الافتراضية</p>
         </div>
 
+
         <div class="form">
             <h2>تسجيل الدخول</h2>
             <form id="login-form">
@@ -34,9 +35,11 @@
         </div>
     </div>
 
+
     <script>
         const API_BASE = 'http://localhost:5000';
         const API_URL = API_BASE + '/api';
+
 
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -57,10 +60,10 @@
                 const data = await response.json();
                 
                 if (response.ok) {
+                    console.log('Login successful:', data);
                     localStorage.setItem('user', JSON.stringify(data.user));
                     
                     if (data.user.role === 'student') {
-                        // طالب: تحقق من حالة الطلب
                         errorDiv.className = 'success';
                         errorDiv.textContent = 'جاري التحقق من حالة الطلب...';
                         
@@ -71,24 +74,21 @@
                             console.log('Student status:', studentData);
                             
                             if (!studentData.has_data) {
-                                // لم يقدم طلب → صفحة تقديم الطلب
                                 setTimeout(() => {
-                                    window.location.href = API_BASE + '/student/request.html';
+                                    window.location.href = '/student/request.html';
                                 }, 1000);
                             } else if (studentData.status === 'pending' || studentData.status === 'rejected') {
-                                // قدم طلب لكن غير مقبول → صفحة الطلب مع البيانات
                                 setTimeout(() => {
-                                    window.location.href = API_BASE + '/student/request.html';
+                                    window.location.href = '/student/request.html';
                                 }, 1000);
                             } else if (studentData.status === 'accepted') {
-                                // طالب مقبول → لوحة الطالب
                                 setTimeout(() => {
-                                    window.location.href = API_BASE + '/student/dashboard.html';
+                                    window.location.href = '/student/dashboard.html';
                                 }, 1000);
                             }
                         } else {
                             setTimeout(() => {
-                                window.location.href = API_BASE + '/student/request.html';
+                                window.location.href = '/student/request.html';
                             }, 1000);
                         }
                         
@@ -96,14 +96,15 @@
                         errorDiv.className = 'success';
                         errorDiv.textContent = 'تم تسجيل الدخول! جاري التحويل...';
                         setTimeout(() => {
-                            window.location.href = API_BASE + '/admin/dashboard.html';
+                            window.location.href = '/admin/dashboard.html';
                         }, 1000);
                         
-                    } else if (data.user.role === 'instructor') {
+                    } else if (data.user.role === 'teacher') {
+                        console.log('Redirecting to instructor dashboard...');
                         errorDiv.className = 'success';
                         errorDiv.textContent = 'تم تسجيل الدخول! جاري التحويل...';
                         setTimeout(() => {
-                            window.location.href = API_BASE + '/instructor/dashboard.html';
+                            window.location.href = '/instructor/dashboard.html';
                         }, 1000);
                     }
                 } else {

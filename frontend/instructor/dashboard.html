@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة المدرس - النظام الجامعي</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .course-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👨‍🏫 لوحة المدرس</h1>
+            <p>النظام الجامعي الإلكتروني</p>
+        </div>
+
+        <h2>📚 المواد التي أدرسها</h2>
+        <div id="courses-container"></div>
+
+        <div style="margin-top: 30px; text-align: center;">
+            <button class="btn btn-danger" onclick="logout()">تسجيل خروج</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+
+        // التحقق من أن المستخدم مدرس
+        fetch(API_URL + '/me', { credentials: 'include' })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.user || data.user.role !== 'teacher') {
+                    window.location.href = '../login.html';
+                }
+            })
+            .catch(() => {
+                window.location.href = '../login.html';
+            });
+
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '../login.html';
+        }
+
+        async function loadCourses() {
+            try {
+                const response = await fetch(API_URL + '/teacher/courses', { credentials: 'include' });
+                const courses = await response.json();
+                
+                const container = document.getElementById('courses-container');
+                container.innerHTML = '';
+
+                if (courses.length === 0) {
+                    container.innerHTML = '<p>لا توجد مواد مسندة إليك</p>';
+                    return;
+                }
+
+                courses.forEach(course => {
+                    const card = document.createElement('div');
+                    card.className = 'course-card';
+                    card.innerHTML = `
+                        <h3>${course.name}</h3>
+                        <p>الكود: ${course.code}</p>
+                        <p>الطلاب المسجلين: <strong>${course.enrolled_count || 0}</strong></p>
+                        <div>
+                            <button class="btn btn-info" onclick="location.href='students.html?course_id=${course.id}'">
+                                👥 الطلاب المسجلين
+                            </button>
+                            <button class="btn btn-primary" onclick="location.href='exam.html?course_id=${course.id}'">
+                                📝 وضع الاختبار
+                            </button>
+                            <button class="btn btn-success" onclick="location.href='exam-results.html?course_id=${course.id}'">
+                                📊 نتائج الامتحانات
+                            </button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        loadCourses();
+    </script>
+</body>
+</html>

@@ -3,11 +3,14 @@ from flask_cors import CORS
 import mysql.connector
 from mysql.connector import Error
 import bcrypt
+import json
 import os
 import secrets
 import string
 from datetime import datetime
 from config import Config
+from functools import wraps
+from flask import session, jsonify
 
 
 app = Flask(__name__)
@@ -201,14 +204,17 @@ def get_current_user():
         return jsonify({'error': 'المستخدم غير موجود'}), 404
     
     return jsonify({'user': user}), 200
-
 def require_role(allowed_roles):
     def decorator(f):
         def wrapped(*args, **kwargs):
             if 'user_id' not in session:
                 return jsonify({'error': 'يجب تسجيل الدخول'}), 401
-            if session['role'] not in allowed_roles:
+            
+            # اعتمد instructor بدلاً من teacher
+            role = session.get('role')
+            if role not in allowed_roles and role != 'teacher':
                 return jsonify({'error': 'غير مصرح'}), 403
+            
             return f(*args, **kwargs)
         wrapped.__name__ = f.__name__
         return wrapped
@@ -519,9 +525,8 @@ def get_instructor_courses():
     
     return jsonify(courses), 200
 
-
-@app.route('/api/instructor/courses/<int:course_id>/students', methods=['GET'])
-@require_role(['instructor'])
+@app.route('/api/course/<int:course_id>/students', methods=['GET'])
+@require_role(['teacher'])
 def get_course_students(course_id):
     connection = get_db_connection()
     if not connection:
@@ -531,8 +536,8 @@ def get_course_students(course_id):
     
     cursor = connection.cursor(dictionary=True)
     
-    # التحقق أن المادة للمدرس
-    cursor.execute("SELECT id FROM courses WHERE id = %s AND instructor_id = %s", (course_id, user_id))
+    # التحقق أن المادة للمدرس (استخدم teacher_id بدلاً من instructor_id)
+    cursor.execute("SELECT id FROM courses WHERE id = %s AND teacher_id = %s", (course_id, user_id))
     if not cursor.fetchone():
         cursor.close()
         connection.close()
@@ -540,9 +545,10 @@ def get_course_students(course_id):
     
     query = """
         SELECT e.id, e.grade, e.exam_score, e.enrolled_at,
-               u.id as student_id, u.name, u.email, u.student_number
+               u.id as student_id, u.name, u.email, s.student_number
         FROM enrollments e
         JOIN users u ON e.student_id = u.id
+        LEFT JOIN students s ON u.id = s.user_id
         WHERE e.course_id = %s
         ORDER BY u.name
     """
@@ -553,7 +559,6 @@ def get_course_students(course_id):
     connection.close()
     
     return jsonify(students), 200
-
 @app.route('/api/student/profile', methods=['GET'])
 @require_role(['student'])
 def get_student_profile():
@@ -564,27 +569,32 @@ def get_student_profile():
     user_id = session.get('user_id')
     cursor = connection.cursor(dictionary=True)
 
-    cursor.execute("""
-        SELECT 
-            u.id, u.name, u.email, u.role,
-            s.student_number, s.program_id, s.status,
-            s.first_name, s.father_name, s.mother_name,
-            s.age, s.phone, s.certificate, s.grade,
-            p.name AS program_name
-        FROM users u
-        LEFT JOIN students s ON u.id = s.user_id
-        LEFT JOIN programs p ON s.program_id = p.id
-        WHERE u.id = %s
-    """, (user_id,))
+    try:
+        cursor.execute("""
+            SELECT 
+                u.id, u.name, u.email, u.role,
+                s.student_number, s.program_id, s.status,
+                s.first_name, s.father_name, s.mother_name,
+                s.age, s.phone, s.certificate, s.grade,
+                p.name AS program_name
+            FROM users u
+            LEFT JOIN students s ON u.id = s.user_id
+            LEFT JOIN programs p ON s.program_id = p.id
+            WHERE u.id = %s
+        """, (user_id,))
 
-    user = cursor.fetchone()
-    cursor.close()
-    connection.close()
+        user = cursor.fetchone()
+        cursor.close()
+        connection.close()
 
-    if user:
-        return jsonify(user), 200
-    else:
-        return jsonify({'error': 'طالب غير موجود'}), 404
+        if user:
+            return jsonify(user), 200
+        else:
+            return jsonify({'error': 'طالب غير موجود'}), 404
+    except Exception as e:
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
 @app.route('/api/student/courses', methods=['GET'])
 @require_role(['student'])
 def get_available_courses():
@@ -659,33 +669,46 @@ def enroll_course():
         if 'Duplicate' in str(e):
             return jsonify({'error': 'مسجل بالفعل في هذه المادة'}), 400
         return jsonify({'error': str(e)}), 500
-
 @app.route('/api/student/enrollments', methods=['GET'])
 @require_role(['student'])
 def get_student_enrollments():
     connection = get_db_connection()
     if not connection:
         return jsonify({'error': 'خطأ في الخادم'}), 500
-    
-    user_id = session.get('user_id')
-    
+
     cursor = connection.cursor(dictionary=True)
-    
-    query = """
-        SELECT e.id, e.grade, e.exam_score, e.enrolled_at,
-               c.id as course_id, c.code, c.name as course_name, c.program_id
-        FROM enrollments e
-        JOIN courses c ON e.course_id = c.id
-        WHERE e.student_id = %s
-        ORDER BY e.enrolled_at DESC
-    """
-    
-    cursor.execute(query, (user_id,))
-    enrollments = cursor.fetchall()
-    cursor.close()
-    connection.close()
-    
-    return jsonify(enrollments), 200
+
+    try:
+        user_id = session.get('user_id')
+
+        cursor.execute("""
+            SELECT
+                e.id,
+                e.student_id,
+                e.course_id,
+                e.grade,
+                e.exam_score,
+                e.enrolled_at,
+                c.code,
+                c.name AS course_name,
+                c.program_id,
+                CASE WHEN ex.id IS NULL THEN 0 ELSE 1 END AS has_exam
+            FROM enrollments e
+            JOIN courses c ON e.course_id = c.id
+            LEFT JOIN exams ex ON ex.course_id = c.id AND ex.is_published = 1
+            WHERE e.student_id = %s
+            ORDER BY e.enrolled_at DESC
+        """, (user_id,))
+
+        enrollments = cursor.fetchall()
+        cursor.close()
+        connection.close()
+        return jsonify(enrollments), 200
+
+    except Exception as e:
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
 @app.route('/api/admin/courses', methods=['GET'])
 @require_role(['admin'])
 def get_courses():
@@ -766,32 +789,11 @@ def add_course():
         connection.close()
         print(f"Add Course Error: {e}")
         return jsonify({'error': str(e)}), 500
+    
 @app.route('/api/admin/courses/<int:course_id>', methods=['DELETE'])
 @require_role(['admin'])
 def delete_course(course_id):
     connection = get_db_connection()
-    if not connection:
-        return jsonify({'error': 'خطأ في الخادم'}), 500
-    
-    cursor = connection.cursor()
-    
-    try:
-        cursor.execute("DELETE FROM enrollments WHERE course_id = %s", (course_id,))
-        cursor.execute("DELETE FROM courses WHERE id = %s", (course_id,))
-        connection.commit()
-        cursor.close()
-        connection.close()
-        
-        return jsonify({'message': 'تم حذف المادة بنجاح'}), 200
-    except Error as e:
-        connection.rollback()
-        cursor.close()
-        connection.close()
-        return jsonify({'error': str(e)}), 500
-    @app.route('/api/admin/courses/<int:course_id>', methods=['DELETE'])
-    @require_role(['admin'])
-    def delete_course(course_id):
-        connection = get_db_connection()
     if not connection:
         return jsonify({'error': 'خطأ في الخادم'}), 500
     
@@ -894,7 +896,488 @@ def add_instructor():
         connection.close()
         print(f"Add Instructor Error: {e}")
         return jsonify({'error': str(e)}), 500
+# ==================== Exam API ====================
 
+@app.route('/api/teacher/exams', methods=['GET'])
+@require_role(['teacher'])
+def get_teacher_exams():
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    
+    cursor.execute("""
+        SELECT e.*, c.name as course_name, c.code as course_code
+        FROM exams e
+        JOIN courses c ON e.course_id = c.id
+        WHERE e.teacher_id = %s
+        ORDER BY e.created_at DESC
+    """, (session['user_id'],))
+    
+    exams = cursor.fetchall()
+    cursor.close()
+    connection.close()
+    return jsonify(exams), 200
 
+@app.route('/api/teacher/exam/<int:exam_id>', methods=['GET'])
+@require_role(['teacher'])
+def get_exam_details(exam_id):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    
+    # Get exam
+    cursor.execute("""
+        SELECT * FROM exams WHERE id = %s AND teacher_id = %s
+    """, (exam_id, session['user_id']))
+    
+    exam = cursor.fetchone()
+    if not exam:
+        return jsonify({'error': 'Exam not found'}), 404
+    
+    # Get questions
+    cursor.execute("""
+        SELECT * FROM exam_questions WHERE exam_id = %s ORDER BY order_num
+    """, (exam_id,))
+    
+    questions = cursor.fetchall()
+    
+    # Convert options JSON to list
+    for q in questions:
+        if q['options']:
+            q['options'] = json.loads(q['options'])
+    
+    exam['questions'] = questions
+    
+    cursor.close()
+    connection.close()
+    return jsonify(exam), 200
+@app.route('/api/teacher/exam', methods=['POST'])
+@require_role(['teacher'])
+def create_exam():
+    data = request.json
+    course_id = data.get('course_id')
+    title = data.get('title')
+    duration = data.get('duration', 60)
+    total_marks = data.get('total_marks', 100)
+    
+    connection = get_db_connection()
+    cursor = connection.cursor()
+    
+    try:
+        # احذف الامتحان القديم لنفس المادة (إذا وجد)
+        cursor.execute("DELETE FROM exam_questions WHERE exam_id IN (SELECT id FROM exams WHERE course_id = %s)", (course_id,))
+        cursor.execute("DELETE FROM exams WHERE course_id = %s", (course_id,))
+        
+        # Create exam
+        cursor.execute("""
+            INSERT INTO exams (course_id, teacher_id, title, duration_minutes, total_marks)
+            VALUES (%s, %s, %s, %s, %s)
+        """, (course_id, session['user_id'], title, duration, total_marks))
+        
+        exam_id = cursor.lastrowid
+        
+        # Add questions
+        questions = data.get('questions', [])
+        for i, q in enumerate(questions):
+            options_json = json.dumps(q['options']) if q.get('options') else None
+            cursor.execute("""
+                INSERT INTO exam_questions (exam_id, question_text, question_type, options, correct_answer, marks, order_num)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """, (exam_id, q['text'], q['type'], options_json, q['correct'], q.get('marks', 1), i))
+        
+        connection.commit()
+        cursor.close()
+        connection.close()
+        
+        return jsonify({'message': 'تم إنشاء الامتحان بنجاح', 'exam_id': exam_id}), 201
+    except Exception as e:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
+@app.route('/api/teacher/exam/<int:exam_id>/publish', methods=['POST'])
+@require_role(['teacher'])
+def publish_exam(exam_id):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+    
+    try:
+        cursor.execute("""
+            UPDATE exams SET is_published = TRUE, published_at = NOW()
+            WHERE id = %s AND teacher_id = %s
+        """, (exam_id, session['user_id']))
+        
+        connection.commit()
+        cursor.close()
+        connection.close()
+        
+        return jsonify({'message': 'تم نشر الامتحان بنجاح'}), 200
+    except Exception as e:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/teacher/exam/<int:exam_id>/results', methods=['GET'])
+@require_role(['teacher'])
+def get_exam_results(exam_id):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    
+    cursor.execute("""
+        SELECT er.*, u.name as student_name, u.email as student_email
+        FROM exam_results er
+        JOIN users u ON er.student_id = u.id
+        WHERE er.exam_id = %s
+        ORDER BY er.submitted_at DESC
+    """, (exam_id,))
+    
+    results = cursor.fetchall()
+    cursor.close()
+    connection.close()
+    return jsonify(results), 200
+
+@app.route('/api/student/enrolled-courses', methods=['GET'])
+@require_role(['student'])
+def get_student_enrolled_courses():
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    
+    cursor.execute("""
+        SELECT c.*, u.name as teacher_name
+        FROM courses c
+        JOIN enrollments e ON c.id = e.course_id
+        JOIN users u ON c.teacher_id = u.id
+        WHERE e.student_id = %s
+    """, (session['user_id'],))
+    
+    courses = cursor.fetchall()
+    cursor.close()
+    connection.close()
+    return jsonify(courses), 200
+@app.route('/api/course/<int:course_id>/exam', methods=['GET'])
+@require_role(['student'])
+def get_course_exam(course_id):
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT id, course_id, title, duration_minutes, total_marks
+            FROM exams
+            WHERE course_id = %s AND is_published = 1
+            ORDER BY id DESC
+            LIMIT 1
+        """, (course_id,))
+        exam = cursor.fetchone()
+
+        if not exam:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'لا يوجد امتحان متاح حالياً'}), 404
+
+        cursor.execute("""
+            SELECT id, question_text, question_type, options, marks, order_num
+            FROM exam_questions
+            WHERE exam_id = %s
+            ORDER BY order_num ASC
+        """, (exam['id'],))
+        questions = cursor.fetchall()
+
+        for q in questions:
+            if q.get('options') and isinstance(q['options'], str):
+                try:
+                    q['options'] = json.loads(q['options'])
+                except:
+                    pass
+
+        exam['questions'] = questions
+
+        cursor.close()
+        connection.close()
+        return jsonify(exam), 200
+
+    except Exception as e:
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500    @app.route('/api/debug/exam-results-count', methods=['GET'])
+@require_role(['student'])
+def debug_exam_results_count():
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("SELECT COUNT(*) AS total_results FROM exam_results")
+        total_results = cursor.fetchone()
+
+        cursor.execute("""
+            SELECT COUNT(*) AS student_results
+            FROM exam_results
+            WHERE student_id = (
+                SELECT id FROM students WHERE user_id = %s
+            )
+        """, (session.get('user_id'),))
+        student_results = cursor.fetchone()
+
+        cursor.execute("""
+            SELECT er.id, er.exam_id, er.student_id, er.score, er.submitted_at
+            FROM exam_results er
+            ORDER BY er.submitted_at DESC
+            LIMIT 10
+        """)
+        sample_results = cursor.fetchall()
+
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            'total_results': total_results['total_results'],
+            'student_results': student_results['student_results'],
+            'sample_results': sample_results
+        }), 200
+
+    except Exception as e:
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
+@app.route('/api/student/exam-results', methods=['GET'])
+@require_role(['student'])
+def get_student_exam_results():
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        user_id = session.get('user_id')
+
+        cursor.execute("""
+            SELECT id
+            FROM students
+            WHERE user_id = %s
+        """, (user_id,))
+        student = cursor.fetchone()
+
+        if not student:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'لا يوجد سجل طالب'}), 400
+
+        student_id = student['id']
+
+        cursor.execute("""
+            SELECT
+                er.id,
+                er.exam_id,
+                er.student_id,
+                er.score,
+                er.submitted_at,
+                ex.title AS exam_title,
+                ex.total_marks,
+                c.id AS course_id,
+                c.code,
+                c.name AS course_name
+            FROM exam_results er
+            JOIN exams ex ON er.exam_id = ex.id
+            JOIN courses c ON ex.course_id = c.id
+            WHERE er.student_id = %s
+            ORDER BY er.submitted_at DESC
+        """, (student_id,))
+
+        results = cursor.fetchall()
+
+        cursor.close()
+        connection.close()
+        return jsonify(results), 200
+
+    except Exception as e:
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
+@app.route('/api/exam/<int:exam_id>/submit', methods=['POST'])
+@require_role(['student'])
+def submit_exam(exam_id):
+    data = request.json or {}
+    answers = data.get('answers', [])
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT id, course_id, total_marks
+            FROM exams
+            WHERE id = %s
+        """, (exam_id,))
+        exam = cursor.fetchone()
+
+        if not exam:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'الامتحان غير موجود'}), 404
+
+        cursor.execute("""
+            SELECT id
+            FROM students
+            WHERE user_id = %s
+        """, (session['user_id'],))
+        student_row = cursor.fetchone()
+
+        if not student_row:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'لا يوجد سجل طالب مرتبط بهذا المستخدم'}), 400
+
+        student_id = student_row['id']
+
+        cursor.execute("""
+            SELECT id
+            FROM exam_results
+            WHERE exam_id = %s AND student_id = %s
+        """, (exam_id, student_id))
+        if cursor.fetchone():
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'لقد قدمت هذا الامتحان مسبقًا'}), 400
+
+        cursor.execute("""
+            SELECT id, correct_answer, marks
+            FROM exam_questions
+            WHERE exam_id = %s
+            ORDER BY order_num
+        """, (exam_id,))
+        questions = cursor.fetchall()
+        question_map = {q['id']: q for q in questions}
+
+        score = 0
+
+        for a in answers:
+            try:
+                qid = int(a.get('question_id'))
+            except:
+                continue
+
+            student_answer = str(a.get('answer', '')).strip()
+            q = question_map.get(qid)
+            if not q:
+                continue
+
+            correct_answer = str(q.get('correct_answer', '')).strip()
+            q_marks = q.get('marks') or 1
+            is_correct = student_answer == correct_answer
+
+            if is_correct:
+                score += q_marks
+
+            cursor.execute("""
+                INSERT INTO exam_answers (exam_id, student_id, question_id, student_answer, is_correct)
+                VALUES (%s, %s, %s, %s, %s)
+            """, (exam_id, student_id, qid, student_answer, is_correct))
+
+        total_marks = exam.get('total_marks') or sum((q.get('marks') or 1) for q in questions) or 100
+        percentage = (score / total_marks) * 100 if total_marks else 0
+
+        cursor.execute("""
+            INSERT INTO exam_results (exam_id, student_id, score)
+            VALUES (%s, %s, %s)
+        """, (exam_id, student_id, score))
+
+        cursor.execute("""
+            UPDATE enrollments
+            SET exam_score = %s
+            WHERE student_id = %s AND course_id = %s
+        """, (score, student_id, exam['course_id']))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            'message': 'تم تسليم الامتحان بنجاح',
+            'score': score,
+            'total_marks': total_marks,
+            'percentage': percentage
+        }), 200
+
+    except Exception as e:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500    
+@app.route('/api/teacher/courses', methods=['GET'])
+@require_role(['teacher'])
+def get_teacher_courses():
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    
+    cursor.execute("""
+        SELECT c.*, 
+               (SELECT COUNT(*) FROM enrollments WHERE course_id = c.id) as enrolled_count
+        FROM courses c
+        WHERE c.teacher_id = %s
+        ORDER BY c.name
+    """, (session['user_id'],))
+    
+    courses = cursor.fetchall()
+    cursor.close()
+    connection.close()
+    return jsonify(courses), 200
+@app.route('/api/course/<int:course_id>/exam/results', methods=['GET'])
+@require_role(['teacher'])
+def get_course_exam_results(course_id):
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("SELECT id FROM courses WHERE id = %s AND teacher_id = %s",
+                       (course_id, session['user_id']))
+        if not cursor.fetchone():
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'Unauthorized'}), 403
+
+        cursor.execute("""
+            SELECT id
+            FROM exams
+            WHERE course_id = %s AND teacher_id = %s
+            ORDER BY published_at DESC
+            LIMIT 1
+        """, (course_id, session['user_id']))
+        exam = cursor.fetchone()
+
+        if not exam:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'No exam found'}), 404
+
+        cursor.execute("""
+            SELECT er.*, u.name AS student_name, u.email AS student_email
+            FROM exam_results er
+            JOIN students s ON er.student_id = s.id
+            JOIN users u ON s.user_id = u.id
+            WHERE er.exam_id = %s
+            ORDER BY er.submitted_at DESC
+        """, (exam['id'],))
+
+        results = cursor.fetchall()
+        cursor.close()
+        connection.close()
+        return jsonify(results), 200
+
+    except Exception as e:
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

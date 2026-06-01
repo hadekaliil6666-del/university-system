@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أداء الامتحان - النظام الجامعي</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .question-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .result-card {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .result-score {
+            font-size: 48px;
+            color: #28a745;
+            font-weight: bold;
+        }
+        .option-item {
+            display: block;
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 أداء الامتحان</h1>
+        </div>
+
+        <div id="exam-container"></div>
+
+        <div id="result-container" style="display: none;">
+            <div class="result-card">
+                <h2>🎉 تم تسليم الامتحان بنجاح</h2>
+                <div class="result-score" id="score-display"></div>
+                <p id="percentage-display"></p>
+            </div>
+            <button class="btn btn-success" onclick="location.href='../student/dashboard.html'">العودة للرئيسية</button>
+        </div>
+
+        <input type="hidden" id="exam-id">
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+        const courseId = new URLSearchParams(window.location.search).get('course_id');
+
+        function parseOptions(rawOptions) {
+            if (!rawOptions) return [];
+
+            if (Array.isArray(rawOptions)) return rawOptions;
+
+            if (typeof rawOptions === 'string') {
+                const text = rawOptions.trim();
+                if (!text) return [];
+
+                if (text.startsWith('[')) {
+                    try {
+                        const parsed = JSON.parse(text);
+                        return Array.isArray(parsed) ? parsed : [];
+                    } catch (e) {
+                        return [];
+                    }
+                }
+
+                return text.split(',').map(x => x.trim()).filter(Boolean);
+            }
+
+            if (typeof rawOptions === 'object') {
+                return Object.values(rawOptions).map(x => String(x));
+            }
+
+            return [];
+        }
+
+        async function loadExam() {
+            try {
+                const response = await fetch(API_URL + `/course/${courseId}/exam`, { credentials: 'include' });
+
+                if (!response.ok) {
+                    document.getElementById('exam-container').innerHTML = '<p>لا يوجد امتحان متاح حالياً</p>';
+                    return;
+                }
+
+                const exam = await response.json();
+                document.getElementById('exam-id').value = exam.id;
+
+                const container = document.getElementById('exam-container');
+                container.innerHTML = `
+                    <div class="question-card">
+                        <h3>${exam.title || ''}</h3>
+                        <p>المدة: ${exam.duration_minutes ?? 60} دقيقة | الدرجة الكلية: ${exam.total_marks ?? 100}</p>
+                    </div>
+                `;
+
+                (exam.questions || []).forEach((q, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'question-card';
+
+                    const qMarks = q.marks ?? 1;
+                    const qText = q.question_text || '';
+                    const qType = q.question_type || '';
+
+                    let optionsHTML = '';
+
+                    if (qType === 'true_false') {
+                        optionsHTML = `
+                            <label class="option-item">
+                                <input type="radio" name="q${q.id}" value="صح"> صح
+                            </label>
+                            <label class="option-item">
+                                <input type="radio" name="q${q.id}" value="خطأ"> خطأ
+                            </label>
+                        `;
+                    } else {
+                        const options = parseOptions(q.options);
+
+                        if (options.length > 0) {
+                            optionsHTML = options.map(opt => `
+                                <label class="option-item">
+                                    <input type="radio" name="q${q.id}" value="${String(opt)}"> ${String(opt)}
+                                </label>
+                            `).join('');
+                        } else {
+                            optionsHTML = '<p>لا توجد خيارات</p>';
+                        }
+                    }
+
+                    card.innerHTML = `
+                        <h4>سؤال ${index + 1}: ${qText} <span>(${qMarks} درجة)</span></h4>
+                        ${optionsHTML}
+                        <input type="hidden" class="question-id" value="${q.id}">
+                    `;
+
+                    container.appendChild(card);
+                });
+
+                const submitBtn = document.createElement('button');
+                submitBtn.className = 'btn btn-success';
+                submitBtn.textContent = '✅ تسليم الامتحان';
+                submitBtn.onclick = submitExam;
+                container.appendChild(submitBtn);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('exam-container').innerHTML = '<p>خطأ في تحميل الامتحان</p>';
+            }
+        }
+
+        async function submitExam() {
+            if (!confirm('هل أنت متأكد من تسليم الامتحان؟ لن تتمكن من التعديل بعد الآن')) return;
+
+            const answers = [];
+            document.querySelectorAll('.question-card').forEach(card => {
+                const questionIdInput = card.querySelector('.question-id');
+                const selected = card.querySelector('input[type="radio"]:checked');
+
+                if (questionIdInput && selected) {
+                    answers.push({
+                        question_id: parseInt(questionIdInput.value),
+                        answer: selected.value
+                    });
+                }
+            });
+
+            if (answers.length === 0) {
+                alert('يرجى الإجابة على الأسئلة');
+                return;
+            }
+
+            try {
+                const examId = document.getElementById('exam-id').value;
+
+                const response = await fetch(API_URL + `/exam/${examId}/submit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ answers }),
+                    credentials: 'include'
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    alert(result.error || 'حدث خطأ أثناء التسليم');
+                    return;
+                }
+
+                const score = result.score ?? 0;
+                const totalMarks = result.total_marks ?? 100;
+                const percentage = Number(result.percentage ?? 0);
+
+                document.getElementById('exam-container').style.display = 'none';
+                document.getElementById('result-container').style.display = 'block';
+                document.getElementById('score-display').textContent = `${score} / ${totalMarks}`;
+                document.getElementById('percentage-display').textContent = `النسبة: ${percentage.toFixed(1)}%`;
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('خطأ في تسليم الامتحان: ' + error.message);
+            }
+        }
+
+        loadExam();
+    </script>
+</body>
+</html> 

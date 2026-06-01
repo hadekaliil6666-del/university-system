@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الطلاب والنتائج - النظام الجامعي</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        table th { background: #667eea; color: white; padding: 12px; text-align: center; }
+        table td { padding: 10px; text-align: center; border: 1px solid #ddd; }
+        table tr:nth-child(even) { background: #f9f9f9; }
+        .btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+        .score-high { color: #28a745; font-weight: bold; }
+        .score-medium { color: #ffc107; font-weight: bold; }
+        .score-low { color: #dc3545; font-weight: bold; }
+        .tabs { margin-bottom: 20px; }
+        .tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            cursor: pointer;
+            margin: 5px;
+            border-radius: 5px;
+        }
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👥 الطلاب والنتائج</h1>
+        </div>
+
+        <h2 id="course-name"></h2>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('students')">👥 الطلاب المسجلين</button>
+            <button class="tab" onclick="showTab('results')">📊 نتائج الامتحانات</button>
+        </div>
+
+        <!-- Tab 1: الطلاب المسجلين -->
+        <div id="students-tab" class="tab-content active">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الاسم</th>
+                        <th>البريد</th>
+                        <th>الرقم الجامعي</th>
+                        <th>البرنامج</th>
+                        <th>التسجيل</th>
+                    </tr>
+                </thead>
+                <tbody id="students-body">
+                    <tr><td colspan="6">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Tab 2: نتائج الامتحانات -->
+        <div id="results-tab" class="tab-content">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الاسم</th>
+                        <th>البريد</th>
+                        <th>الدرجة</th>
+                        <th>النسبة</th>
+                        <th>التسليم</th>
+                    </tr>
+                </thead>
+                <tbody id="results-body">
+                    <tr><td colspan="6">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="margin-top: 30px; text-align: center;">
+            <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة للرئيسية</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        const API_URL = API_BASE + '/api';
+        const courseId = new URLSearchParams(window.location.search).get('course_id');
+
+        // تبديل التبويبات
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            
+            document.querySelector(`.tab:nth-child(${tabName === 'students' ? 1 : 2})`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        // تحميل الطلاب
+        async function loadStudents() {
+            try {
+                const response = await fetch(API_URL + `/course/${courseId}/students`, { credentials: 'include' });
+                
+                if (!response.ok) {
+                    console.error('API Error:', response.status);
+                    document.getElementById('students-body').innerHTML = '<tr><td colspan="6">خطأ في API: ' + response.status + '</td></tr>';
+                    return;
+                }
+                
+                const students = await response.json();
+                
+                const tbody = document.getElementById('students-body');
+                tbody.innerHTML = '';
+
+                if (!students || students.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6">لا توجد طلاب مسجلين</td></tr>';
+                    return;
+                }
+
+                students.forEach((student, index) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${student.name}</td>
+                        <td>${student.email}</td>
+                        <td>${student.student_number || '-'}</td>
+                        <td>${student.program_id === 1 ? 'BAIT' : student.program_id === 2 ? 'BIT' : '-'}</td>
+                        <td>${student.enrolled_at || '-'}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('students-body').innerHTML = '<tr><td colspan="6">خطأ في التحميل: ' + error.message + '</td></tr>';
+            }
+        }
+
+        // تحميل النتائج
+        async function loadResults() {
+            try {
+                const response = await fetch(API_URL + `/course/${courseId}/exam/results`, { credentials: 'include' });
+                
+                if (!response.ok) {
+                    document.getElementById('results-body').innerHTML = '<tr><td colspan="6">لا يوجد امتحان أو نتائج</td></tr>';
+                    return;
+                }
+                
+                const results = await response.json();
+                const tbody = document.getElementById('results-body');
+                tbody.innerHTML = '';
+
+                if (!results || results.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6">لا توجد نتائج بعد</td></tr>';
+                    return;
+                }
+
+                results.forEach((result, index) => {
+                    const tr = document.createElement('tr');
+                    const percentageClass = result.percentage >= 90 ? 'score-high' : 
+                                          result.percentage >= 70 ? 'score-medium' : 'score-low';
+                    
+                    tr.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${result.student_name}</td>
+                        <td>${result.student_email}</td>
+                        <td>${result.score} / ${result.total_marks}</td>
+                        <td class="${percentageClass}">${result.percentage.toFixed(1)}%</td>
+                        <td>${result.submitted_at}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('results-body').innerHTML = '<tr><td colspan="6">خطأ في التحميل</td></tr>';
+            }
+        }
+
+        // تحميل اسم المادة
+        async function loadCourseName() {
+            try {
+                const response = await fetch(API_URL + `/course/${courseId}`, { credentials: 'include' });
+                if (response.ok) {
+                    const course = await response.json();
+                    document.getElementById('course-name').textContent = course.name;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        loadCourseName();
+        loadStudents();
+        loadResults();
+    </script>
+</body>
+</html>
