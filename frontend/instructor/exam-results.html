@@ -23,8 +23,8 @@
             <h1>📊 نتائج الامتحانات</h1>
         </div>
 
-        <h2 id="course-name"></h2>
-        
+        <h2 id="course-name">نتائج المادة</h2>
+
         <table>
             <thead>
                 <tr>
@@ -33,7 +33,6 @@
                     <th>البريد</th>
                     <th>الدرجة</th>
                     <th>النسبة</th>
-                    <th>التسليم</th>
                 </tr>
             </thead>
             <tbody id="results-body">
@@ -47,16 +46,30 @@
     </div>
 
     <script>
-        const API_BASE = 'http://localhost:5000';
+        const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
         const courseId = new URLSearchParams(window.location.search).get('course_id');
 
+        function safe(v, fallback = '-') {
+            return v === null || v === undefined || v === '' ? fallback : v;
+        }
+
         async function loadResults() {
             try {
-                const response = await fetch(API_URL + `/course/${courseId}/exam/results`, { credentials: 'include' });
-                
+                if (!courseId) {
+                    document.getElementById('results-body').innerHTML = '<tr><td colspan="6">معرّف المادة غير موجود</td></tr>';
+                    return;
+                }
+
+                const response = await fetch(API_URL + `/course/${courseId}/exam/results/simple`, {
+                    credentials: 'include'
+                });
+
                 if (!response.ok) {
-                    document.getElementById('results-body').innerHTML = '<tr><td colspan="6">لا يوجد امتحان أو نتائج</td></tr>';
+                    const errText = await response.text().catch(() => '');
+                    document.getElementById('results-body').innerHTML =
+                        '<tr><td colspan="6">لا توجد نتائج أو حدث خطأ في التحميل</td></tr>';
+                    console.error('API error:', response.status, errText);
                     return;
                 }
 
@@ -64,23 +77,24 @@
                 const tbody = document.getElementById('results-body');
                 tbody.innerHTML = '';
 
-                if (results.length === 0) {
+                if (!Array.isArray(results) || results.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="6">لا توجد نتائج بعد</td></tr>';
                     return;
                 }
 
                 results.forEach((result, index) => {
+                    const scoreNum = Number(result.score);
+                    const percentageClass =
+                        scoreNum >= 90 ? 'score-high' :
+                        scoreNum >= 70 ? 'score-medium' : 'score-low';
+
                     const tr = document.createElement('tr');
-                    const percentageClass = result.percentage >= 90 ? 'score-high' : 
-                                          result.percentage >= 70 ? 'score-medium' : 'score-low';
-                    
                     tr.innerHTML = `
                         <td>${index + 1}</td>
-                        <td>${result.student_name}</td>
-                        <td>${result.student_email}</td>
-                        <td>${result.score} / ${result.total_marks}</td>
-                        <td class="${percentageClass}">${result.percentage.toFixed(1)}%</td>
-                        <td>${result.submitted_at}</td>
+                        <td>${safe(result.student_name)}</td>
+                        <td>${safe(result.student_email)}</td>
+                        <td class="${percentageClass}">${safe(result.score)}</td>
+                        <td class="${percentageClass}">${safe(result.score)}</td>
                     `;
                     tbody.appendChild(tr);
                 });

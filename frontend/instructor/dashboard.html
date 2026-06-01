@@ -40,67 +40,96 @@
         </div>
     </div>
 
-    <script>
-        const API_BASE = 'http://localhost:5000';
-        const API_URL = API_BASE + '/api';
+   <script>
+const API_BASE = 'http://127.0.0.1:5000';
+const API_URL = API_BASE + '/api';
 
-        // التحقق من أن المستخدم مدرس
-        fetch(API_URL + '/me', { credentials: 'include' })
-            .then(res => res.json())
-            .then(data => {
-                if (!data.user || data.user.role !== 'teacher') {
-                    window.location.href = '../login.html';
-                }
-            })
-            .catch(() => {
-                window.location.href = '../login.html';
-            });
+async function checkTeacherAuth() {
+    try {
+        const res = await fetch(API_URL + '/me', {
+            credentials: 'include'
+        });
 
-        async function logout() {
-            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.user || data.user.role !== 'teacher') {
             window.location.href = '../login.html';
+            return false;
         }
 
-        async function loadCourses() {
-            try {
-                const response = await fetch(API_URL + '/teacher/courses', { credentials: 'include' });
-                const courses = await response.json();
-                
-                const container = document.getElementById('courses-container');
-                container.innerHTML = '';
+        return true;
+    } catch (error) {
+        window.location.href = '../login.html';
+        return false;
+    }
+}
 
-                if (courses.length === 0) {
-                    container.innerHTML = '<p>لا توجد مواد مسندة إليك</p>';
-                    return;
-                }
+async function logout() {
+    try {
+        await fetch(API_URL + '/logout', {
+            method: 'POST',
+            credentials: 'include'
+        });
+    } finally {
+        window.location.href = '../login.html';
+    }
+}
 
-                courses.forEach(course => {
-                    const card = document.createElement('div');
-                    card.className = 'course-card';
-                    card.innerHTML = `
-                        <h3>${course.name}</h3>
-                        <p>الكود: ${course.code}</p>
-                        <p>الطلاب المسجلين: <strong>${course.enrolled_count || 0}</strong></p>
-                        <div>
-                            <button class="btn btn-info" onclick="location.href='students.html?course_id=${course.id}'">
-                                👥 الطلاب المسجلين
-                            </button>
-                            <button class="btn btn-primary" onclick="location.href='exam.html?course_id=${course.id}'">
-                                📝 وضع الاختبار
-                            </button>
-                            <button class="btn btn-success" onclick="location.href='exam-results.html?course_id=${course.id}'">
-                                📊 نتائج الامتحانات
-                            </button>
-                        </div>
-                    `;
-                    container.appendChild(card);
-                });
-            } catch (error) {
-                console.error('Error:', error);
-            }
+async function loadCourses() {
+    try {
+        const response = await fetch(API_URL + '/teacher/courses', {
+            credentials: 'include'
+        });
+
+        const courses = await response.json().catch(() => []);
+
+        const container = document.getElementById('courses-container');
+        container.innerHTML = '';
+
+        if (!response.ok) {
+            container.innerHTML = '<p>خطأ في تحميل المواد</p>';
+            return;
         }
 
-        loadCourses();
-    </script>
+        if (!Array.isArray(courses) || courses.length === 0) {
+            container.innerHTML = '<p>لا توجد مواد مسندة إليك</p>';
+            return;
+        }
+
+        courses.forEach(course => {
+            const card = document.createElement('div');
+            card.className = 'course-card';
+            card.innerHTML = `
+                <h3>${course.name}</h3>
+                <p>الكود: ${course.code}</p>
+                <p>الطلاب المسجلين: <strong>${course.enrolled_count || 0}</strong></p>
+                <div>
+                    <button class="btn btn-info" onclick="location.href='students.html?course_id=${course.id}'">
+                        👥 الطلاب المسجلين
+                    </button>
+                    <button class="btn btn-primary" onclick="location.href='exam.html?course_id=${course.id}'">
+                        📝 وضع الاختبار
+                    </button>
+                    <button class="btn btn-success" onclick="location.href='exam-results.html?course_id=${course.id}'">
+                        📊 نتائج الامتحانات
+                    </button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    } catch (error) {
+        console.error('Error:', error);
+        const container = document.getElementById('courses-container');
+        container.innerHTML = '<p>خطأ في الاتصال</p>';
+    }
+}
+
+(async function init() {
+    const ok = await checkTeacherAuth();
+    if (ok) {
+        await loadCourses();
+    }
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        pre {
+            white-space: pre-wrap;
+            background: #111;
+            color: #0f0;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .clear {
+            background: #dc3545;
+            color: white;
+        }
+        .back {
+            background: #007bff;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>نتائج التشخيص</h1>
+    <button class="back" onclick="location.href='login.html'">رجوع</button>
+    <button class="clear" onclick="clearLogs()">مسح النتائج</button>
+    <div id="logs"></div>
+
+    <script>
+        function renderLogs() {
+            const logs = JSON.parse(localStorage.getItem('debug_logs') || '[]');
+            const container = document.getElementById('logs');
+            container.innerHTML = '';
+
+            if (!logs.length) {
+                container.innerHTML = '<div class="card">لا توجد نتائج بعد</div>';
+                return;
+            }
+
+            logs.forEach(log => {
+                const div = document.createElement('div');
+                div.className = 'card';
+                div.innerHTML = `
+                    <h3>${log.title}</h3>
+                    <small>${log.time}</small>
+                    <pre>${JSON.stringify(log.data, null, 2)}</pre>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function clearLogs() {
+            localStorage.removeItem('debug_logs');
+            renderLogs();
+        }
+
+        renderLogs();
+    </script>
+</body>
+</html>

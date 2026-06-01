@@ -194,139 +194,172 @@
         </div>
     </div>
 
-    <script>
-        const API_BASE = 'http://localhost:5000';
-        const API_URL = API_BASE + '/api';
+   <script>
+const API_BASE = 'http://127.0.0.1:5000';
+const API_URL = API_BASE + '/api';
 
-        fetch(API_URL + '/me', { credentials: 'include' })
-            .then(res => res.json())
-            .then(data => {
-                if (!data.user || data.user.role !== 'admin') {
-                    window.location.href = '../login.html';
-                }
-            })
-            .catch(() => {
-                window.location.href = '../login.html';
-            });
-
-        async function logout() {
-            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
-            window.location.href = '../login.html';
-        }
-
-        function openModal() {
-            loadCoursesForCheckbox();
-            document.getElementById('add-instructor-modal').classList.add('active');
-        }
-
-        function closeModal() {
-            document.getElementById('add-instructor-modal').classList.remove('active');
-            document.getElementById('add-instructor-form').reset();
-            document.getElementById('add-instructor-error').textContent = '';
-            document.getElementById('add-instructor-success').textContent = '';
-        }
-
-        async function loadInstructors() {
-            try {
-                const response = await fetch(API_URL + '/admin/instructors', { credentials: 'include' });
-                
-                if (!response.ok) {
-                    document.getElementById('instructors-container').innerHTML = 
-                        '<div class="no-results">خطأ في التحميل</div>';
-                    return;
-                }
-                
-                const instructors = await response.json();
-                const container = document.getElementById('instructors-container');
-                
-                if (!instructors || instructors.length === 0) {
-                    container.innerHTML = '<div class="no-results">لا يوجد مدرسين</div>';
-                    return;
-                }
-                
-                container.innerHTML = instructors.map(instructor => `
-                    <div class="instructor-card">
-                        <h3>👨‍🏫 ${instructor.name}</h3>
-                        <span class="email">📧 ${instructor.email}</span>
-                        ${instructor.courses ? `<span class="courses">📚 مواد: ${instructor.courses}</span>` : '<span class="courses">📚 لا مواد مخصصة</span>'}
-                    </div>
-                `).join('');
-            } catch (error) {
-                document.getElementById('instructors-container').innerHTML = 
-                    '<div class="no-results">خطأ في التحميل: ' + error.message + '</div>';
-            }
-        }
-
-        async function loadCoursesForCheckbox() {
-            try {
-                const response = await fetch(API_URL + '/admin/courses', { credentials: 'include' });
-                
-                if (!response.ok) {
-                    document.getElementById('courses-list').innerHTML = '<p style="color: #999;">لا توجد مواد</p>';
-                    return;
-                }
-                
-                const courses = await response.json();
-                const container = document.getElementById('courses-list');
-                
-                if (!courses || courses.length === 0) {
-                    container.innerHTML = '<p style="color: #999;">لا توجد مواد متاحة</p>';
-                    return;
-                }
-                
-                container.innerHTML = courses.map(course => `
-                    <div class="course-checkbox">
-                        <input type="checkbox" name="course_ids" value="${course.id}" id="course-${course.id}">
-                        <label for="course-${course.id}">${course.code} - ${course.name}</label>
-                    </div>
-                `).join('');
-            } catch (error) {
-                document.getElementById('courses-list').innerHTML = '<p style="color: #999;">خطأ في تحميل المواد</p>';
-            }
-        }
-
-        document.getElementById('add-instructor-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const errorDiv = document.getElementById('add-instructor-error');
-            const successDiv = document.getElementById('add-instructor-success');
-            errorDiv.textContent = '';
-            successDiv.textContent = '';
-            
-            const checkboxes = document.querySelectorAll('input[name="course_ids"]:checked');
-            const course_ids = Array.from(checkboxes).map(cb => parseInt(cb.value));
-            
-            const data = {
-                name: document.getElementById('instructor-name').value,
-                email: document.getElementById('instructor-email').value,
-                password: document.getElementById('instructor-password').value,
-                course_ids: course_ids
-            };
-            
-            try {
-                const response = await fetch(API_URL + '/admin/instructors/add', {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
-                
-                if (response.ok) {
-                    successDiv.textContent = '✅ تم إضافة المدرس بنجاح!';
-                    setTimeout(() => {
-                        closeModal();
-                        loadInstructors();
-                    }, 1000);
-                } else {
-                    const result = await response.json();
-                    errorDiv.textContent = result.error || 'خطأ في إضافة المدرس';
-                }
-            } catch (error) {
-                errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
-            }
+async function checkAdminAuth() {
+    try {
+        const res = await fetch(API_URL + '/me', {
+            credentials: 'include'
         });
 
-        loadInstructors();
-    </script>
+        if (!res.ok) {
+            window.location.href = '../login.html';
+            return false;
+        }
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!data.user || data.user.role !== 'admin') {
+            window.location.href = '../login.html';
+            return false;
+        }
+
+        return true;
+    } catch (error) {
+        window.location.href = '../login.html';
+        return false;
+    }
+}
+
+async function logout() {
+    try {
+        await fetch(API_URL + '/logout', {
+            method: 'POST',
+            credentials: 'include'
+        });
+    } finally {
+        window.location.href = '../login.html';
+    }
+}
+
+function openModal() {
+    loadCoursesForCheckbox();
+    document.getElementById('add-instructor-modal').classList.add('active');
+}
+
+function closeModal() {
+    document.getElementById('add-instructor-modal').classList.remove('active');
+    document.getElementById('add-instructor-form').reset();
+    document.getElementById('add-instructor-error').textContent = '';
+    document.getElementById('add-instructor-success').textContent = '';
+}
+
+async function loadInstructors() {
+    const container = document.getElementById('instructors-container');
+    container.innerHTML = '<p style="text-align:center;">جاري التحميل...</p>';
+
+    try {
+        const response = await fetch(API_URL + '/admin/instructors', {
+            credentials: 'include'
+        });
+
+        if (!response.ok) {
+            const errText = await response.text().catch(() => '');
+            container.innerHTML = '<div class="no-results">خطأ في تحميل المدرسين</div>';
+            console.error('loadInstructors status:', response.status, errText);
+            return;
+        }
+
+        const instructors = await response.json();
+
+        if (!Array.isArray(instructors) || instructors.length === 0) {
+            container.innerHTML = '<div class="no-results">لا يوجد مدرسين</div>';
+            return;
+        }
+
+        container.innerHTML = instructors.map(instructor => `
+            <div class="instructor-card">
+                <h3>👨‍🏫 ${instructor.name || 'بدون اسم'}</h3>
+                <span class="email">📧 ${instructor.email || '-'}</span>
+                ${instructor.courses ? `<span class="courses">📚 مواد: ${instructor.courses}</span>` : '<span class="courses">📚 لا مواد مخصصة</span>'}
+            </div>
+        `).join('');
+    } catch (error) {
+        container.innerHTML = '<div class="no-results">خطأ في التحميل: ' + error.message + '</div>';
+    }
+}
+
+async function loadCoursesForCheckbox() {
+    try {
+        const response = await fetch(API_URL + '/admin/courses', {
+            credentials: 'include'
+        });
+
+        const container = document.getElementById('courses-list');
+
+        if (!response.ok) {
+            container.innerHTML = '<p style="color: #999;">لا توجد مواد</p>';
+            return;
+        }
+
+        const courses = await response.json();
+
+        if (!Array.isArray(courses) || courses.length === 0) {
+            container.innerHTML = '<p style="color: #999;">لا توجد مواد متاحة</p>';
+            return;
+        }
+
+        container.innerHTML = courses.map(course => `
+            <div class="course-checkbox">
+                <input type="checkbox" name="course_ids" value="${course.id}" id="course-${course.id}">
+                <label for="course-${course.id}">${course.code} - ${course.name}</label>
+            </div>
+        `).join('');
+    } catch (error) {
+        document.getElementById('courses-list').innerHTML = '<p style="color: #999;">خطأ في تحميل المواد</p>';
+    }
+}
+
+document.getElementById('add-instructor-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const errorDiv = document.getElementById('add-instructor-error');
+    const successDiv = document.getElementById('add-instructor-success');
+    errorDiv.textContent = '';
+    successDiv.textContent = '';
+
+    const checkboxes = document.querySelectorAll('input[name="course_ids"]:checked');
+    const course_ids = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+    const data = {
+        name: document.getElementById('instructor-name').value.trim(),
+        email: document.getElementById('instructor-email').value.trim(),
+        password: document.getElementById('instructor-password').value,
+        course_ids: course_ids
+    };
+
+    try {
+        const response = await fetch(API_URL + '/admin/instructors/add', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+            successDiv.textContent = '✅ تم إضافة المدرس بنجاح!';
+            setTimeout(() => {
+                closeModal();
+                loadInstructors();
+            }, 1000);
+        } else {
+            errorDiv.textContent = result.error || 'خطأ في إضافة المدرس';
+        }
+    } catch (error) {
+        errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
+    }
+});
+
+(async function init() {
+    const ok = await checkAdminAuth();
+    if (ok) {
+        await loadInstructors();
+    }
+})();
+</script>
 </body>
 </html>
