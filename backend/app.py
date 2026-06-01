@@ -329,76 +329,26 @@ def submit_request():
         cursor.close()
         connection.close()
         return jsonify({'error': str(e)}), 500
-    
-    @app.route('/api/admin/approve/<int:request_id>', methods=['POST'])
-    @require_role(['admin'])
-    def approve_student(request_id):
-        connection = get_db_connection()
+@app.route('/api/admin/approve/<int:student_id>', methods=['POST'])
+@require_role(['admin'])
+def approve_student(student_id):
+    connection = get_db_connection()
     if not connection:
         return jsonify({'error': 'خطأ في الخادم'}), 500
     
     cursor = connection.cursor()
-    
     try:
-        cursor.execute("SELECT * FROM registration_requests WHERE id = %s", (request_id,))
-        request_data = cursor.fetchone()
-        
-        if not request_data:
-            cursor.close()
-            connection.close()
-            return jsonify({'error': 'الطلب غير موجود'}), 404
-        
-        # توليد رقم جامعي
-        cursor.execute("SELECT MAX(student_number) as max_num FROM users WHERE student_number LIKE '1000%'")
-        result = cursor.fetchone()
-        max_num = result[0] if result[0] else 10000
-        new_number = max_num + 1
-        
-        # الحصول على program_id من program_name
-        program_name = request_data[7]  # program_name
-        cursor.execute("SELECT id FROM programs WHERE name = %s", (program_name,))
-        program_result = cursor.fetchone()
-        program_id = program_result[0] if program_result else 1
-        
-        password_hash = bcrypt.hashpw(request_data[2].encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-        
-        cursor.execute(
-            """INSERT INTO users (name, email, password_hash, role, student_number, program_id, program_name, 
-               first_name, father_name, mother_name, age, phone, education, grade) 
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            (
-                request_data[1],  # name
-                request_data[2],  # email
-                password_hash,
-                'student',
-                str(new_number),
-                program_id,
-                program_name,
-                request_data[8] or None,  # first_name
-                request_data[9] or None,  # father_name
-                request_data[10] or None,  # mother_name
-                request_data[11] or None,  # age
-                request_data[12] or None,  # phone
-                request_data[13] or None,  # education
-                request_data[14] or None   # grade
-            )
-        )
-        
-        cursor.execute(
-            "UPDATE registration_requests SET status = 'accepted', student_number = %s WHERE id = %s",
-            (str(new_number), request_id)
-        )
-        
+        cursor.execute("UPDATE students SET status = 'accepted' WHERE id = %s", (student_id,))
         connection.commit()
         cursor.close()
         connection.close()
-        
         return jsonify({'message': 'تم قبول الطالب بنجاح'}), 200
     except Error as e:
         connection.rollback()
         cursor.close()
         connection.close()
         return jsonify({'error': str(e)}), 500
+
 @app.route('/api/admin/reject/<int:student_id>', methods=['POST'])
 @require_role(['admin'])
 def reject_student(student_id):
@@ -413,8 +363,6 @@ def reject_student(student_id):
     connection.close()
     
     return jsonify({'message': 'تم رفض الطالب'}), 200
-
-
 @app.route('/api/admin/requests', methods=['GET'])
 @require_role(['admin'])
 def get_all_requests():
@@ -424,16 +372,14 @@ def get_all_requests():
     
     cursor = connection.cursor(dictionary=True)
     cursor.execute("""
-        SELECT s.*, p.name as program_name
-        FROM students s
-        LEFT JOIN programs p ON s.program_id = p.id
-        ORDER BY s.created_at DESC
+        SELECT s.id, s.user_id, s.email, s.first_name, s.father_name, s.mother_name, 
+               s.age, s.phone, s.certificate, s.grade, s.program_id, s.status
+        FROM students s WHERE s.status = 'pending' ORDER BY s.created_at DESC
     """)
     
     requests = cursor.fetchall()
     cursor.close()
     connection.close()
-    
     return jsonify(requests), 200
 
 @app.route('/api/student/data', methods=['GET'])
@@ -542,111 +488,6 @@ def get_accepted_students():
     return jsonify(students), 200
 # ==================== ENROLLMENT APIS ====================
 
-@app.route('/api/student/enrollments', methods=['GET'])
-@require_role(['student'])
-def get_student_enrollments():
-    connection = get_db_connection()
-    if not connection:
-        return jsonify({'error': 'خطأ في الخادم'}), 500
-    
-    user_id = session.get('user_id')
-    
-    cursor = connection.cursor(dictionary=True)
-    
-    query = """
-        SELECT e.id, e.grade, e.exam_score, e.enrolled_at,
-               c.id as course_id, c.code, c.name as course_name, c.program_id
-        FROM enrollments e
-        JOIN courses c ON e.course_id = c.id
-        WHERE e.student_id = %s
-        ORDER BY e.enrolled_at DESC
-    """
-    
-    cursor.execute(query, (user_id,))
-    enrollments = cursor.fetchall()
-    cursor.close()
-    connection.close()
-    
-    return jsonify(enrollments), 200
-
-
-@app.route('/api/student/courses', methods=['GET'])
-@require_role(['student'])
-def get_available_courses():
-    connection = get_db_connection()
-    if not connection:
-        return jsonify({'error': 'خطأ في الخادم'}), 500
-    
-    user_id = session.get('user_id')
-    
-    cursor = connection.cursor(dictionary=True)
-    
-    # الحصول على برنامج الطالب
-    cursor.execute("SELECT program_id FROM users WHERE id = %s", (user_id,))
-    user = cursor.fetchone()
-    
-    if not user or not user['program_id']:
-        cursor.close()
-        connection.close()
-        return jsonify({'error': 'لم يتم تحديد برنامج للطالب'}), 400
-    
-    program_id = user['program_id']
-    
-    # المواد المتاحة (التي لم يسجل فيها الطالب بعد)
-    query = """
-        SELECT c.id, c.code, c.name, c.program_id, p.name as program_name
-        FROM courses c
-        LEFT JOIN programs p ON c.program_id = p.program_id
-        WHERE c.program_id = %s
-        AND c.id NOT IN (
-            SELECT course_id FROM enrollments WHERE student_id = %s
-        )
-        ORDER BY c.name
-    """
-    
-    cursor.execute(query, (program_id, user_id))
-    courses = cursor.fetchall()
-    cursor.close()
-    connection.close()
-    
-    return jsonify(courses), 200
-
-
-@app.route('/api/student/enroll', methods=['POST'])
-@require_role(['student'])
-def enroll_course():
-    data = request.json
-    connection = get_db_connection()
-    if not connection:
-        return jsonify({'error': 'خطأ في الخادم'}), 500
-    
-    user_id = session.get('user_id')
-    course_id = data.get('course_id')
-    
-    if not course_id:
-        return jsonify({'error': 'معرّف المادة مطلوب'}), 400
-    
-    cursor = connection.cursor()
-    
-    try:
-        cursor.execute(
-            "INSERT INTO enrollments (student_id, course_id) VALUES (%s, %s)",
-            (user_id, course_id)
-        )
-        connection.commit()
-        cursor.close()
-        connection.close()
-        
-        return jsonify({'message': 'تم التسجيل في المادة بنجاح'}), 201
-    except Error as e:
-        connection.rollback()
-        cursor.close()
-        connection.close()
-        if 'Duplicate' in str(e):
-            return jsonify({'error': 'مسجل بالفعل في هذه المادة'}), 400
-        return jsonify({'error': str(e)}), 500
-
-
 # ==================== INSTRUCTOR APIS ====================
 
 @app.route('/api/instructor/courses', methods=['GET'])
@@ -719,27 +560,132 @@ def get_student_profile():
     connection = get_db_connection()
     if not connection:
         return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    user_id = session.get('user_id')
+    cursor = connection.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT 
+            u.id, u.name, u.email, u.role,
+            s.student_number, s.program_id, s.status,
+            s.first_name, s.father_name, s.mother_name,
+            s.age, s.phone, s.certificate, s.grade,
+            p.name AS program_name
+        FROM users u
+        LEFT JOIN students s ON u.id = s.user_id
+        LEFT JOIN programs p ON s.program_id = p.id
+        WHERE u.id = %s
+    """, (user_id,))
+
+    user = cursor.fetchone()
+    cursor.close()
+    connection.close()
+
+    if user:
+        return jsonify(user), 200
+    else:
+        return jsonify({'error': 'طالب غير موجود'}), 404
+@app.route('/api/student/courses', methods=['GET'])
+@require_role(['student'])
+def get_available_courses():
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
     
     user_id = session.get('user_id')
     
     cursor = connection.cursor(dictionary=True)
     
-    cursor.execute("""
-        SELECT id, name, email, role, student_number, program_id,
-               first_name, father_name, mother_name, age, phone,
-               education, grade, program_name
-        FROM users
-        WHERE id = %s
-    """, (user_id,))
-    
+    # الحصول على برنامج الطالب
+    cursor.execute("SELECT program_id FROM users WHERE id = %s", (user_id,))
     user = cursor.fetchone()
+    
+    if not user or not user['program_id']:
+        cursor.close()
+        connection.close()
+        return jsonify({'error': 'لم يتم تحديد برنامج للطالب'}), 400
+    
+    program_id = user['program_id']
+    
+    # المواد المتاحة (التي لم يسجل فيها الطالب بعد)
+    query = """
+        SELECT c.id, c.code, c.name, c.program_id, p.name as program_name
+        FROM courses c
+        LEFT JOIN programs p ON c.program_id = p.id
+        WHERE c.program_id = %s
+        AND c.id NOT IN (
+            SELECT course_id FROM enrollments WHERE student_id = %s
+        )
+        ORDER BY c.name
+    """
+    
+    cursor.execute(query, (program_id, user_id))
+    courses = cursor.fetchall()
     cursor.close()
     connection.close()
     
-    if user:
-        return jsonify(user), 200
-    else:
-        return jsonify({'error': 'طالب غير موجود'}), 404
+    return jsonify(courses), 200
+
+@app.route('/api/student/enroll', methods=['POST'])
+@require_role(['student'])
+def enroll_course():
+    data = request.json
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+    
+    user_id = session.get('user_id')
+    course_id = data.get('course_id')
+    
+    if not course_id:
+        return jsonify({'error': 'معرّف المادة مطلوب'}), 400
+    
+    cursor = connection.cursor()
+    
+    try:
+        cursor.execute(
+            "INSERT INTO enrollments (student_id, course_id) VALUES (%s, %s)",
+            (user_id, course_id)
+        )
+        connection.commit()
+        cursor.close()
+        connection.close()
+        
+        return jsonify({'message': 'تم التسجيل في المادة بنجاح'}), 201
+    except Error as e:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        if 'Duplicate' in str(e):
+            return jsonify({'error': 'مسجل بالفعل في هذه المادة'}), 400
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/student/enrollments', methods=['GET'])
+@require_role(['student'])
+def get_student_enrollments():
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+    
+    user_id = session.get('user_id')
+    
+    cursor = connection.cursor(dictionary=True)
+    
+    query = """
+        SELECT e.id, e.grade, e.exam_score, e.enrolled_at,
+               c.id as course_id, c.code, c.name as course_name, c.program_id
+        FROM enrollments e
+        JOIN courses c ON e.course_id = c.id
+        WHERE e.student_id = %s
+        ORDER BY e.enrolled_at DESC
+    """
+    
+    cursor.execute(query, (user_id,))
+    enrollments = cursor.fetchall()
+    cursor.close()
+    connection.close()
+    
+    return jsonify(enrollments), 200
 @app.route('/api/admin/courses', methods=['GET'])
 @require_role(['admin'])
 def get_courses():
