@@ -71,6 +71,7 @@
             border-radius: 10px;
             padding: 20px;
             box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            position: relative;
         }
         .course-code {
             background: #667eea;
@@ -144,6 +145,20 @@
                 <button class="tab-btn" onclick="showTab('enrolled', this)">✅ مواد مسجل فيها</button>
                 <button class="tab-btn" onclick="showTab('grades', this)">امتحاناتي</button>
                 <button class="tab-btn" onclick="showTab('results', this)">🏆 النتائج</button>
+                <button class="tab-btn" onclick="showTab('payments', this)">💳 دفعاتي</button>
+            </div>
+
+            <div id="payments-tab" class="tab-content">
+                <h2>دفعاتي</h2>
+                <div id="payments-container" style="overflow-x:auto;">
+                    <p>جاري التحميل...</p>
+                </div>
+
+                <div style="margin-top:20px; background:white; padding:20px; border-radius:10px; box-shadow:0 3px 10px rgba(0,0,0,0.1);">
+                    <h3>باركود شام كاش</h3>
+                    <p>صوّر الباركود من الجوال ثم حوّل المبلغ الكلي إلى حساب شام كاش.</p>
+                    <img src="../images/shamcash-barcode.png" alt="Sham Cash Barcode" style="max-width:250px; width:100%; border:1px solid #ddd; border-radius:10px;">
+                </div>
             </div>
 
             <div id="courses-tab" class="tab-content active">
@@ -160,12 +175,13 @@
                 <h2>درجات الامتحانات</h2>
                 <div id="grades-container" class="courses-grid"><p>جاري التحميل...</p></div>
             </div>
+
             <div id="results-tab" class="tab-content">
-            <h2>نتائج الامتحانات</h2>
-            <div id="results-container" style="overflow-x:auto;">
-                <p>جاري التحميل...</p>
+                <h2>نتائج الامتحانات</h2>
+                <div id="results-container" style="overflow-x:auto;">
+                    <p>جاري التحميل...</p>
+                </div>
             </div>
-        </div>
         </div>
     </div>
 
@@ -205,7 +221,9 @@ function showTab(tabName, btn) {
     if (tabName === 'enrolled') loadEnrolledCourses();
     if (tabName === 'grades') loadGrades();
     if (tabName === 'results') loadResults();
+    if (tabName === 'payments') loadPayments();
 }
+
 async function loadResults() {
     const response = await fetch(API_URL + '/student/exam-results', { credentials: 'include' });
     const container = document.getElementById('results-container');
@@ -254,6 +272,53 @@ async function loadResults() {
     `;
 }
 
+async function loadPayments() {
+    const response = await fetch(API_URL + '/student/payments', { credentials: 'include' });
+    const container = document.getElementById('payments-container');
+
+    if (!response.ok) {
+        container.innerHTML = '<div class="no-results">خطأ في تحميل الدفعات</div>';
+        return;
+    }
+
+    const payments = await response.json();
+
+    if (!payments.length) {
+        container.innerHTML = '<div class="no-results">لا توجد دفعات حتى الآن</div>';
+        return;
+    }
+
+    container.innerHTML = payments.map(payment => `
+        <div class="course-card" style="margin-bottom:20px;">
+            <div class="course-code">طلب #${payment.id}</div>
+            <h3>حالة الطلب: ${payment.status === 'pending' ? 'بانتظار الدفع' : payment.status === 'approved' ? 'مقبول' : 'مرفوض'}</h3>
+
+            <table style="width:100%; border-collapse:collapse; margin-top:15px;">
+                <thead>
+                    <tr style="background:#667eea; color:white;">
+                        <th style="padding:10px; border:1px solid #ddd;">المادة</th>
+                        <th style="padding:10px; border:1px solid #ddd;">سعر المادة</th>
+                        <th style="padding:10px; border:1px solid #ddd;">رسوم الامتحان</th>
+                        <th style="padding:10px; border:1px solid #ddd;">الإجمالي</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${payment.items.map(item => `
+                        <tr>
+                            <td style="padding:10px; border:1px solid #ddd;">${item.course_name}</td>
+                            <td style="padding:10px; border:1px solid #ddd;">${item.course_price} ل.س</td>
+                            <td style="padding:10px; border:1px solid #ddd;">${item.exam_fee} ل.س</td>
+                            <td style="padding:10px; border:1px solid #ddd;">${item.line_total} ل.س</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+
+            <p style="margin-top:15px; font-size:18px;"><strong>القيمة الكلية للفاتورة:</strong> ${payment.total_amount} ل.س</p>
+        </div>
+    `).join('');
+}
+
 async function loadStudentInfo() {
     const response = await fetch(API_URL + '/student/profile', { credentials: 'include' });
     if (!response.ok) return;
@@ -270,19 +335,24 @@ async function loadStudentInfo() {
 async function loadAvailableCourses() {
     const response = await fetch(API_URL + '/student/courses', { credentials: 'include' });
     const container = document.getElementById('available-courses');
+
     if (!response.ok) {
         container.innerHTML = '<div class="no-results">لا توجد مواد متاحة</div>';
         return;
     }
+
     const courses = await response.json();
+
     if (!courses.length) {
         container.innerHTML = '<div class="no-results">لا توجد مواد متاحة للتسجيل</div>';
         return;
     }
+
     container.innerHTML = courses.map(course => `
         <div class="course-card">
             <div class="course-code">${course.code}</div>
             <h3>${course.name}</h3>
+            <p><strong>السعر:</strong> ${course.price || 0} ل.س</p>
             <p><strong>البرنامج:</strong> <span class="program">${course.program_name || 'غير محدد'}</span></p>
             <button class="btn-enroll" onclick="enrollCourse(${course.id}, this)">📝 تسجيل في المادة</button>
         </div>
@@ -292,38 +362,46 @@ async function loadAvailableCourses() {
 async function enrollCourse(courseId, btn) {
     if (btn.classList.contains('disabled')) return;
     btn.classList.add('disabled');
-    btn.textContent = '⏳ جاري التسجيل...';
+    btn.textContent = '⏳ جاري إنشاء الفاتورة...';
+
     const response = await fetch(API_URL + '/student/enroll', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ course_id: courseId })
     });
+
     const result = await response.json();
+
     if (!response.ok) {
         alert(result.error || 'خطأ');
         btn.classList.remove('disabled');
         btn.textContent = '📝 تسجيل في المادة';
         return;
     }
+
     alert('✅ ' + result.message);
     loadAvailableCourses();
     loadEnrolledCourses();
-    loadGrades();
+    loadPayments();
 }
 
 async function loadEnrolledCourses() {
     const response = await fetch(API_URL + '/student/enrollments', { credentials: 'include' });
     const container = document.getElementById('enrolled-courses');
+
     if (!response.ok) {
         container.innerHTML = '<div class="no-results">خطأ في التحميل</div>';
         return;
     }
+
     const enrollments = await response.json();
+
     if (!enrollments.length) {
         container.innerHTML = '<div class="no-results">لم تسجل في أي مادة بعد</div>';
         return;
     }
+
     container.innerHTML = enrollments.map(enrollment => `
         <div class="course-card">
             <div class="course-code">${enrollment.code}</div>
@@ -379,6 +457,7 @@ async function loadGrades() {
         `;
     }).join('');
 }
+
 loadAvailableCourses();
 </script>
 </body>

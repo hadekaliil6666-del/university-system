@@ -13,7 +13,7 @@
             flex-wrap: wrap;
             align-items: center;
         }
-        
+
         .filters select {
             flex: 1;
             min-width: 200px;
@@ -22,12 +22,12 @@
             border-radius: 8px;
             font-size: 14px;
         }
-        
+
         .filters select:focus {
             outline: none;
             border-color: #667eea;
         }
-        
+
         .btn-add {
             padding: 12px 30px;
             background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
@@ -37,14 +37,14 @@
             cursor: pointer;
             font-weight: bold;
         }
-        
+
         .courses-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
             gap: 20px;
             margin-top: 20px;
         }
-        
+
         .course-card {
             background: white;
             border-radius: 10px;
@@ -52,17 +52,17 @@
             box-shadow: 0 3px 10px rgba(0,0,0,0.1);
             position: relative;
         }
-        
+
         .course-card h3 {
             color: #667eea;
             margin-bottom: 10px;
         }
-        
+
         .course-card p {
             margin: 8px 0;
             color: #555;
         }
-        
+
         .course-card .course-code {
             background: #667eea;
             color: white;
@@ -72,14 +72,14 @@
             display: inline-block;
             margin-bottom: 10px;
         }
-        
+
         .course-card .program {
             background: #f0f0f0;
             padding: 5px 10px;
             border-radius: 5px;
             font-size: 13px;
         }
-        
+
         .no-results {
             text-align: center;
             padding: 40px;
@@ -99,12 +99,11 @@
             cursor: pointer;
             font-size: 12px;
         }
-        
+
         .btn-delete:hover {
             background: #c82333;
         }
 
-        /* Modal */
         .modal {
             display: none;
             position: fixed;
@@ -115,13 +114,13 @@
             background: rgba(0,0,0,0.5);
             z-index: 1000;
         }
-        
+
         .modal.active {
             display: flex;
             justify-content: center;
             align-items: center;
         }
-        
+
         .modal-content {
             background: white;
             border-radius: 15px;
@@ -131,19 +130,19 @@
             max-height: 90vh;
             overflow-y: auto;
         }
-        
+
         .modal-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 20px;
         }
-        
+
         .modal-header h2 {
             color: #333;
             margin: 0;
         }
-        
+
         .modal-close {
             background: none;
             border: none;
@@ -151,7 +150,7 @@
             cursor: pointer;
             color: #999;
         }
-        
+
         .modal-close:hover {
             color: #333;
         }
@@ -185,25 +184,24 @@
         </div>
     </div>
 
-    <!-- Modal لإضافة مادة -->
     <div id="add-course-modal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
                 <h2>➕ إضافة مادة جديدة</h2>
                 <button class="modal-close" onclick="closeModal()">×</button>
             </div>
-            
+
             <form id="add-course-form">
                 <div class="form-group">
                     <label>رمز المادة:</label>
                     <input type="text" id="course-code" required placeholder="مثال: CS101">
                 </div>
-                
+
                 <div class="form-group">
                     <label>اسم المادة:</label>
                     <input type="text" id="course-name" required placeholder="مثال: مقدمة في البرمجة">
                 </div>
-                
+
                 <div class="form-group">
                     <label>البرنامج:</label>
                     <select id="course-program" required>
@@ -214,7 +212,12 @@
                         <option value="4">الذكاء الاصطناعي</option>
                     </select>
                 </div>
-                
+
+                <div class="form-group">
+                    <label>سعر المادة:</label>
+                    <input type="number" id="course-price" required min="0" step="0.01" placeholder="مثال: 150">
+                </div>
+
                 <button type="submit" class="btn btn-success">إضافة المادة</button>
                 <div id="add-course-error" class="error"></div>
                 <div id="add-course-success" class="success"></div>
@@ -223,7 +226,7 @@
     </div>
 
     <script>
-const API_BASE = 'http://127.0.0.1:5000';
+        const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
 
         fetch(API_URL + '/me', { credentials: 'include' })
@@ -255,50 +258,51 @@ const API_BASE = 'http://127.0.0.1:5000';
 
         async function filterCourses() {
             const program_id = document.getElementById('program-filter').value;
-            
+
             let url = API_URL + '/admin/courses?';
             if (program_id) url += `program_id=${program_id}`;
-            
+
             try {
                 const response = await fetch(url, { credentials: 'include' });
-                
+
                 if (!response.ok) {
-                    document.getElementById('courses-container').innerHTML = 
+                    document.getElementById('courses-container').innerHTML =
                         '<div class="no-results">خطأ في التحميل</div>';
                     return;
                 }
-                
+
                 const courses = await response.json();
                 const container = document.getElementById('courses-container');
-                
+
                 if (!courses || courses.length === 0) {
                     container.innerHTML = '<div class="no-results">لا توجد مواد في هذا البرنامج</div>';
                     return;
                 }
-                
+
                 container.innerHTML = courses.map(course => `
                     <div class="course-card">
                         <button class="btn-delete" onclick="deleteCourse(${course.id})">🗑️ حذف</button>
                         <div class="course-code">${course.code}</div>
                         <h3>${course.name}</h3>
+                        <p><strong>السعر:</strong> ${course.price || 0} ل.س</p>
                         <p><strong>البرنامج:</strong> <span class="program">${course.program_name || 'غير محدد'}</span></p>
                     </div>
                 `).join('');
             } catch (error) {
-                document.getElementById('courses-container').innerHTML = 
+                document.getElementById('courses-container').innerHTML =
                     '<div class="no-results">خطأ في التحميل: ' + error.message + '</div>';
             }
         }
 
         async function deleteCourse(courseId) {
             if (!confirm('هل أنت متأكد من حذف هذه المادة؟')) return;
-            
+
             try {
                 const response = await fetch(API_URL + '/admin/courses/' + courseId, {
                     method: 'DELETE',
                     credentials: 'include'
                 });
-                
+
                 if (response.ok) {
                     alert('✅ تم حذف المادة بنجاح');
                     filterCourses();
@@ -312,27 +316,27 @@ const API_BASE = 'http://127.0.0.1:5000';
 
         document.getElementById('add-course-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             const errorDiv = document.getElementById('add-course-error');
             const successDiv = document.getElementById('add-course-success');
             errorDiv.textContent = '';
             successDiv.textContent = '';
-            
+
             const data = {
                 code: document.getElementById('course-code').value,
                 name: document.getElementById('course-name').value,
-                program_id: parseInt(document.getElementById('course-program').value)
+                program_id: parseInt(document.getElementById('course-program').value),
+                price: parseFloat(document.getElementById('course-price').value)
             };
-            
+
             try {
-                
                 const response = await fetch(API_URL + '/admin/courses/add', {
                     method: 'POST',
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
                 });
-                
+
                 if (response.ok) {
                     successDiv.textContent = '✅ تم إضافة المادة بنجاح!';
                     setTimeout(() => {
@@ -349,7 +353,6 @@ const API_BASE = 'http://127.0.0.1:5000';
         });
 
         filterCourses();
-
         document.getElementById('program-filter').addEventListener('change', filterCourses);
     </script>
 </body>
