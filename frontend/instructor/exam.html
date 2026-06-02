@@ -53,11 +53,11 @@
             <h3>معلومات الامتحان</h3>
             <input type="text" id="exam-title" placeholder="عنوان الامتحان" style="width: 100%; padding: 10px; margin: 10px 0;">
             <label>المدة (دقيقة):
-                <input type="number" id="exam-duration" value="60" style="width: 100px; padding: 5px;">
+                <input type="number" id="exam-duration" value="60" min="1" style="width: 100px; padding: 5px;">
             </label>
             <br><br>
             <label>الدرجة الكلية:
-                <input type="number" id="exam-total-marks" value="100" style="width: 100px; padding: 5px;">
+                <input type="number" id="exam-total-marks" value="100" min="1" style="width: 100px; padding: 5px;">
             </label>
 
             <div class="summary-box">
@@ -87,6 +87,7 @@
         document.getElementById('course-id').value = courseId;
 
         let questions = [];
+        let currentExamId = null;
 
         function calculateQuestionsMarks() {
             return questions.reduce((sum, q) => sum + (parseInt(q.marks) || 0), 0);
@@ -95,7 +96,8 @@
         function updateSummaries() {
             const totalQuestionsMarks = calculateQuestionsMarks();
             const totalExamMarks = parseInt(document.getElementById('exam-total-marks').value) || 0;
-            const duration = parseInt(document.getElementById('exam-duration').value) || 60;
+            const durationValue = document.getElementById('exam-duration').value;
+            const duration = durationValue === '' ? 0 : parseInt(durationValue);
 
             document.getElementById('marks-summary').textContent =
                 `مجموع درجات الأسئلة: ${totalQuestionsMarks} / ${totalExamMarks}`;
@@ -109,7 +111,8 @@
                 warning.textContent = '';
             }
 
-            document.getElementById('time-summary').textContent = `${duration} دقيقة`;
+            document.getElementById('time-summary').textContent =
+                `${duration || 60} دقيقة`;
         }
 
         function addQuestion() {
@@ -148,10 +151,10 @@
                                 <input type="radio" name="correct-${index}" value="${opt}"
                                     ${q.correct === opt ? 'checked' : ''}
                                     onchange="questions[${index}].correct = this.value">
-                                ${opt}: 
+                                ${opt}:
                                 <input type="text" placeholder="النص" value="${opt}"
                                     style="width: 200px; padding: 5px;"
-                                    onchange="questions[${index}].options[${i}] = this.value; renderQuestions();">
+                                    oninput="questions[${index}].options[${i}] = this.value">
                             </label>
                         </div>
                     `).join('');
@@ -177,7 +180,7 @@
                 }
 
                 card.innerHTML = `
-                    <h4>سؤال ${index + 1} 
+                    <h4>سؤال ${index + 1}
                         <button class="btn btn-danger" onclick="removeQuestion(${index})">❌ حذف</button>
                     </h4>
                     <textarea placeholder="نص السؤال" style="width: 100%; padding: 10px; min-height: 80px;"
@@ -194,8 +197,8 @@
                     ${optionsHTML}
 
                     <label>الدرجة:
-                        <input type="number" value="${q.marks}" style="width: 80px; padding: 5px;"
-                            onchange="questions[${index}].marks = parseInt(this.value) || 0; updateSummaries();">
+                        <input type="number" value="${q.marks}" min="1" style="width: 80px; padding: 5px;"
+                            oninput="questions[${index}].marks = parseInt(this.value) || 0; updateSummaries();">
                     </label>
                 `;
 
@@ -205,10 +208,25 @@
             updateSummaries();
         }
 
+        async function apiFetchJson(url, options = {}) {
+            const response = await fetch(url, options);
+            const contentType = response.headers.get('content-type') || '';
+            const text = await response.text();
+
+            if (!contentType.includes('application/json')) {
+                throw new Error(text || `Non-JSON response (${response.status})`);
+            }
+
+            return { response, data: JSON.parse(text) };
+        }
+
         async function saveExam() {
             const title = document.getElementById('exam-title').value.trim();
-            const duration = parseInt(document.getElementById('exam-duration').value) || 60;
-            const totalMarks = parseInt(document.getElementById('exam-total-marks').value) || 100;
+            const durationValue = document.getElementById('exam-duration').value;
+            const totalMarksValue = document.getElementById('exam-total-marks').value;
+
+            const duration = durationValue === '' ? 60 : parseInt(durationValue);
+            const totalMarks = totalMarksValue === '' ? 100 : parseInt(totalMarksValue);
             const questionsMarks = calculateQuestionsMarks();
 
             if (!title || questions.length === 0) {
@@ -230,21 +248,22 @@
             };
 
             try {
-                const response = await fetch(API_URL + '/teacher/exam', {
+                const { response, data } = await apiFetchJson(API_URL + '/teacher/exam', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(examData),
                     credentials: 'include'
                 });
 
-                const result = await response.json();
-
                 if (!response.ok) {
-                    alert(result.error || 'حدث خطأ في حفظ الامتحان');
+                    alert(data.error || 'حدث خطأ في حفظ الامتحان');
                     return;
                 }
 
-                alert(result.message || 'تم الحفظ بنجاح');
+                currentExamId = data.exam_id || currentExamId;
+                alert(data.message || 'تم الحفظ بنجاح');
+                await loadExistingExam();
+
             } catch (error) {
                 console.error('Error:', error);
                 alert('خطأ في حفظ الامتحان: ' + error.message);
@@ -252,30 +271,27 @@
         }
 
         async function publishExam() {
-            await saveExam();
-
             try {
-                const response = await fetch(API_URL + `/teacher/exams`, { credentials: 'include' });
-                if (!response.ok) {
-                    alert('خطأ في جلب الامتحانات');
+                if (!currentExamId) {
+                    await saveExam();
+                }
+
+                if (!currentExamId) {
+                    alert('لم يتم العثور على الامتحان بعد الحفظ');
                     return;
                 }
 
-                const exams = await response.json();
-                const exam = exams.find(e => String(e.course_id) === String(courseId));
-
-                if (!exam) {
-                    alert('لم يتم العثور على الامتحان');
-                    return;
-                }
-
-                const publishResponse = await fetch(API_URL + `/teacher/exam/${exam.id}/publish`, {
+                const { response, data } = await apiFetchJson(API_URL + `/teacher/exam/${currentExamId}/publish`, {
                     method: 'POST',
                     credentials: 'include'
                 });
 
-                const result = await publishResponse.json();
-                alert(result.message || result.error || 'تمت العملية');
+                if (!response.ok) {
+                    alert(data.error || 'خطأ في نشر الامتحان');
+                    return;
+                }
+
+                alert(data.message || 'تمت العملية');
 
             } catch (error) {
                 console.error('Error:', error);
@@ -285,23 +301,27 @@
 
         async function loadExistingExam() {
             try {
-                const response = await fetch(API_URL + `/teacher/exams`, { credentials: 'include' });
+                const { response, data } = await apiFetchJson(API_URL + `/teacher/exams`, {
+                    credentials: 'include'
+                });
+
                 if (!response.ok) return;
 
-                const exams = await response.json();
-                const exam = exams.find(e => String(e.course_id) === String(courseId));
-
+                const exam = data.find(e => String(e.course_id) === String(courseId));
                 if (!exam) return;
 
+                currentExamId = exam.id;
                 document.getElementById('exam-title').value = exam.title || '';
-                document.getElementById('exam-duration').value = exam.duration_minutes || 60;
-                document.getElementById('exam-total-marks').value = exam.total_marks || 100;
+                document.getElementById('exam-duration').value = exam.duration_minutes ?? 60;
+                document.getElementById('exam-total-marks').value = exam.total_marks ?? 100;
 
                 if (exam.questions && Array.isArray(exam.questions)) {
                     questions = exam.questions.map(q => ({
                         text: q.question_text || '',
                         type: q.question_type || 'multiple_choice',
-                        options: Array.isArray(q.options) ? q.options : (typeof q.options === 'string' ? JSON.parse(q.options) : ['A', 'B', 'C', 'D']),
+                        options: Array.isArray(q.options)
+                            ? q.options
+                            : (typeof q.options === 'string' ? JSON.parse(q.options) : ['A', 'B', 'C', 'D']),
                         correct: q.correct_answer || 'A',
                         marks: q.marks || 1
                     }));

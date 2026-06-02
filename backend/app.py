@@ -1228,26 +1228,23 @@ def create_exam():
     data = request.json
     course_id = data.get('course_id')
     title = data.get('title')
-    duration = data.get('duration', 60)
+    duration = data.get('duration_minutes', 60)
     total_marks = data.get('total_marks', 100)
-    
+
     connection = get_db_connection()
     cursor = connection.cursor()
-    
+
     try:
-        # احذف الامتحان القديم لنفس المادة (إذا وجد)
         cursor.execute("DELETE FROM exam_questions WHERE exam_id IN (SELECT id FROM exams WHERE course_id = %s)", (course_id,))
         cursor.execute("DELETE FROM exams WHERE course_id = %s", (course_id,))
-        
-        # Create exam
+
         cursor.execute("""
             INSERT INTO exams (course_id, teacher_id, title, duration_minutes, total_marks)
             VALUES (%s, %s, %s, %s, %s)
         """, (course_id, session['user_id'], title, duration, total_marks))
-        
+
         exam_id = cursor.lastrowid
-        
-        # Add questions
+
         questions = data.get('questions', [])
         for i, q in enumerate(questions):
             options_json = json.dumps(q['options']) if q.get('options') else None
@@ -1255,17 +1252,19 @@ def create_exam():
                 INSERT INTO exam_questions (exam_id, question_text, question_type, options, correct_answer, marks, order_num)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
             """, (exam_id, q['text'], q['type'], options_json, q['correct'], q.get('marks', 1), i))
-        
+
         connection.commit()
         cursor.close()
         connection.close()
-        
+
         return jsonify({'message': 'تم إنشاء الامتحان بنجاح', 'exam_id': exam_id}), 201
+
     except Exception as e:
         connection.rollback()
         cursor.close()
         connection.close()
         return jsonify({'error': str(e)}), 500
+    
 @app.route('/api/teacher/exam/<int:exam_id>/publish', methods=['POST'])
 @require_role(['teacher'])
 def publish_exam(exam_id):
