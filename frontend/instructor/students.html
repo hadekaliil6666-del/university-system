@@ -104,44 +104,47 @@
         }
 
         // تحميل الطلاب
-        async function loadStudents() {
-            try {
-                const response = await fetch(API_URL + `/course/${courseId}/students`, { credentials: 'include' });
-                
-                if (!response.ok) {
-                    console.error('API Error:', response.status);
-                    document.getElementById('students-body').innerHTML = '<tr><td colspan="6">خطأ في API: ' + response.status + '</td></tr>';
-                    return;
-                }
-                
-                const students = await response.json();
-                
-                const tbody = document.getElementById('students-body');
-                tbody.innerHTML = '';
+       async function loadStudents() {
+    const tbody = document.getElementById('students-body');
 
-                if (!students || students.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6">لا توجد طلاب مسجلين</td></tr>';
-                    return;
-                }
+    try {
+        const response = await fetch(`${API_URL}/course/${courseId}/students`, {
+            credentials: 'include'
+        });
 
-                students.forEach((student, index) => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${index + 1}</td>
-                        <td>${student.name}</td>
-                        <td>${student.email}</td>
-                        <td>${student.student_number || '-'}</td>
-                        <td>${student.program_id === 1 ? 'BAIT' : student.program_id === 2 ? 'BIT' : '-'}</td>
-                        <td>${student.enrolled_at || '-'}</td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            } catch (error) {
-                console.error('Error:', error);
-                document.getElementById('students-body').innerHTML = '<tr><td colspan="6">خطأ في التحميل: ' + error.message + '</td></tr>';
-            }
+        if (!response.ok) {
+            console.error('API Error:', response.status);
+            tbody.innerHTML = `<tr><td colspan="6">خطأ في API: ${response.status}</td></tr>`;
+            return;
         }
 
+        const students = await response.json();
+        tbody.innerHTML = '';
+
+        if (!Array.isArray(students) || students.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6">لا توجد طلاب مسجلين</td></tr>';
+            return;
+        }
+
+        students.forEach((student, index) => {
+            const tr = document.createElement('tr');
+
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${student.name || '-'}</td>
+                <td>${student.email || '-'}</td>
+                <td>${student.student_number || '-'}</td>
+                <td>${student.program_name || '-'}</td>
+                <td>${student.enrolled_at || '-'}</td>
+            `;
+
+            tbody.appendChild(tr);
+        });
+    } catch (error) {
+        console.error('Error:', error);
+        tbody.innerHTML = `<tr><td colspan="6">خطأ في التحميل: ${error.message}</td></tr>`;
+    }
+}
         // تحميل النتائج
         async function loadResults() {
             try {

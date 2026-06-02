@@ -711,40 +711,62 @@ def get_instructor_courses():
     connection.close()
     
     return jsonify(courses), 200
-
 @app.route('/api/course/<int:course_id>/students', methods=['GET'])
 @require_role(['teacher'])
 def get_course_students(course_id):
     connection = get_db_connection()
     if not connection:
         return jsonify({'error': 'خطأ في الخادم'}), 500
-    
+
     user_id = session.get('user_id')
-    
+    if not user_id:
+        connection.close()
+        return jsonify({'error': 'غير مسجل دخول'}), 401
+
     cursor = connection.cursor(dictionary=True)
-    
-    cursor.execute("SELECT id FROM courses WHERE id = %s AND teacher_id = %s", (course_id, user_id))
-    if not cursor.fetchone():
+
+    try:
+        cursor.execute(
+            "SELECT id FROM courses WHERE id = %s AND teacher_id = %s",
+            (course_id, user_id)
+        )
+        course = cursor.fetchone()
+
+        if not course:
+            return jsonify({'error': 'غير مصرح، هذا الكورس لا يخصك'}), 403
+
+        query = """
+            SELECT
+                e.id,
+                e.grade,
+                e.exam_score,
+                e.enrolled_at,
+                u.id AS student_id,
+                u.name,
+                u.email,
+                s.student_number,
+                p.name AS program_name,
+                c.program_id
+            FROM enrollments e
+            JOIN users u ON e.student_id = u.id
+            LEFT JOIN students s ON u.id = s.user_id
+            JOIN courses c ON e.course_id = c.id
+            LEFT JOIN programs p ON c.program_id = p.id
+            WHERE e.course_id = %s
+            ORDER BY u.name
+        """
+
+        cursor.execute(query, (course_id,))
+        students = cursor.fetchall()
+
+        return jsonify(students), 200
+
+    except Exception as e:
+        return jsonify({'error': 'حدث خطأ أثناء جلب الطلاب', 'details': str(e)}), 500
+
+    finally:
         cursor.close()
         connection.close()
-        return jsonify({'error': 'غير مصرح'}), 403
-    
-    query = """
-        SELECT e.id, e.grade, e.exam_score, e.enrolled_at,
-               u.id as student_id, u.name, u.email, s.student_number
-        FROM enrollments e
-        JOIN users u ON e.student_id = u.id
-        LEFT JOIN students s ON u.id = s.user_id
-        WHERE e.course_id = %s
-        ORDER BY u.name
-    """
-    
-    cursor.execute(query, (course_id,))
-    students = cursor.fetchall()
-    cursor.close()
-    connection.close()
-    
-    return jsonify(students), 200
 @app.route('/api/student/profile', methods=['GET'])
 @require_role(['student'])
 def get_student_profile():
