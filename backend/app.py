@@ -965,7 +965,6 @@ def get_student_payments():
         cursor.close()
         connection.close()
 
-
 @app.route('/api/student/enrollments', methods=['GET'])
 @require_role(['student'])
 def get_student_enrollments():
@@ -989,10 +988,21 @@ def get_student_enrollments():
                 c.code,
                 c.name AS course_name,
                 c.program_id,
-                CASE WHEN ex.id IS NULL THEN 0 ELSE 1 END AS has_exam
+                CASE WHEN ex.id IS NULL THEN 0 ELSE 1 END AS has_exam,
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM exam_results er
+                        WHERE er.exam_id = ex.id
+                          AND er.student_id = e.student_id
+                    ) THEN 1
+                    ELSE 0
+                END AS already_submitted
             FROM enrollments e
             JOIN courses c ON e.course_id = c.id
-            LEFT JOIN exams ex ON ex.course_id = c.id AND ex.is_published = 1
+            LEFT JOIN exams ex
+                ON ex.course_id = c.id
+               AND ex.is_published = 1
             WHERE e.student_id = %s
             ORDER BY e.enrolled_at DESC
         """, (user_id,))
@@ -1001,6 +1011,68 @@ def get_student_enrollments():
         cursor.close()
         connection.close()
         return jsonify(enrollments), 200
+
+    except Exception as e:
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
+    
+@app.route('/api/student/exam-status/<int:course_id>', methods=['GET'])
+@require_role(['student'])
+def get_exam_status(course_id):
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT id
+            FROM students
+            WHERE user_id = %s
+        """, (session['user_id'],))
+        student = cursor.fetchone()
+
+        if not student:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'لا يوجد سجل طالب'}), 400
+
+        student_id = student['id']
+
+        cursor.execute("""
+            SELECT e.id
+            FROM exams e
+            WHERE e.course_id = %s AND e.is_published = 1
+            ORDER BY e.id DESC
+            LIMIT 1
+        """, (course_id,))
+        exam = cursor.fetchone()
+
+        if not exam:
+            cursor.close()
+            connection.close()
+            return jsonify({
+                'has_exam': False,
+                'already_submitted': False
+            }), 200
+
+        cursor.execute("""
+            SELECT id
+            FROM exam_results
+            WHERE exam_id = %s AND student_id = %s
+        """, (exam['id'], student_id))
+        submitted = cursor.fetchone()
+
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            'has_exam': True,
+            'already_submitted': submitted is not None,
+            'exam_id': exam['id']
+        }), 200
 
     except Exception as e:
         cursor.close()
@@ -1483,6 +1555,8 @@ def get_student_exam_results():
 def submit_exam(exam_id):
     data = request.json or {}
     answers = data.get('answers', [])
+    question_times = data.get('question_times', {})
+    proctoring = data.get('proctoring', {})
 
     connection = get_db_connection()
     if not connection:
@@ -1537,6 +1611,7 @@ def submit_exam(exam_id):
         question_map = {q['id']: q for q in questions}
 
         score = 0
+        total_answer_time_seconds = 0
 
         for a in answers:
             try:
@@ -1557,12 +1632,45 @@ def submit_exam(exam_id):
                 score += q_marks
 
             cursor.execute("""
-                INSERT INTO exam_answers (exam_id, student_id, question_id, student_answer, is_correct)
+                INSERT INTO exam_answers (
+                    exam_id, student_id, question_id, student_answer, is_correct
+                )
                 VALUES (%s, %s, %s, %s, %s)
             """, (exam_id, student_id, qid, student_answer, is_correct))
 
+        for v in question_times.values():
+            try:
+                total_answer_time_seconds += int(v)
+            except:
+                pass
+
         total_marks = exam.get('total_marks') or sum((q.get('marks') or 1) for q in questions) or 100
         percentage = (score / total_marks) * 100 if total_marks else 0
+
+        copy_count = int(proctoring.get('copy_count', 0) or 0)
+        paste_count = int(proctoring.get('paste_count', 0) or 0)
+        cut_count = int(proctoring.get('cut_count', 0) or 0)
+        tab_switch_count = int(proctoring.get('tab_switch_count', 0) or 0)
+        window_blur_count = int(proctoring.get('window_blur_count', 0) or 0)
+        fullscreen_exit_count = int(proctoring.get('fullscreen_exit_count', 0) or 0)
+
+        total_violations = (
+            copy_count + paste_count + cut_count +
+            tab_switch_count + window_blur_count + fullscreen_exit_count
+        )
+
+        if total_violations >= 5:
+            warning_level = 3
+            status = 'flagged'
+        elif total_violations >= 3:
+            warning_level = 2
+            status = 'flagged'
+        elif total_violations >= 1:
+            warning_level = 1
+            status = 'submitted'
+        else:
+            warning_level = 0
+            status = 'submitted'
 
         cursor.execute("""
             INSERT INTO exam_results (exam_id, student_id, score)
@@ -1574,6 +1682,44 @@ def submit_exam(exam_id):
             SET exam_score = %s
             WHERE student_id = %s AND course_id = %s
         """, (score, student_id, exam['course_id']))
+
+        cursor.execute("""
+            SELECT id
+            FROM exam_proctoring_sessions
+            WHERE exam_id = %s AND student_id = %s
+            ORDER BY id DESC
+            LIMIT 1
+        """, (exam_id, student_id))
+        session_row = cursor.fetchone()
+
+        if session_row:
+            session_id = session_row['id']
+
+            cursor.execute("""
+                UPDATE exam_proctoring_sessions
+                SET submitted_at = NOW(3),
+                    copy_count = %s,
+                    paste_count = %s,
+                    cut_count = %s,
+                    tab_switch_count = %s,
+                    window_blur_count = %s,
+                    fullscreen_exit_count = %s,
+                    warning_level = %s,
+                    total_answer_time_seconds = %s,
+                    status = %s
+                WHERE id = %s
+            """, (
+                copy_count, paste_count, cut_count, tab_switch_count,
+                window_blur_count, fullscreen_exit_count, warning_level,
+                total_answer_time_seconds, status, session_id
+            ))
+
+            cursor.execute("""
+                INSERT INTO exam_proctoring_events (
+                    session_id, exam_id, student_id, event_type, question_id, event_value
+                )
+                VALUES (%s, %s, %s, 'exam_submitted', NULL, %s)
+            """, (session_id, exam_id, student_id, str(total_answer_time_seconds)))
 
         connection.commit()
         cursor.close()
@@ -1590,7 +1736,359 @@ def submit_exam(exam_id):
         connection.rollback()
         cursor.close()
         connection.close()
-        return jsonify({'error': str(e)}), 500    
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/admin/proctoring/reports', methods=['GET'], strict_slashes=False)
+@require_role(['admin'])
+def get_proctoring_reports():
+    exam_id = request.args.get('exam_id')
+    warning_level = request.args.get('warning_level')
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        query = """
+            SELECT
+                s.id AS session_id,
+                s.exam_id,
+                s.student_id,
+                s.copy_count,
+                s.paste_count,
+                s.cut_count,
+                s.tab_switch_count,
+                s.window_blur_count,
+                s.fullscreen_exit_count,
+                s.warning_level,
+                s.total_answer_time_seconds,
+                s.last_violation_at,
+                e.title AS exam_title,
+                c.name AS course_name,
+                u.name AS student_name
+            FROM exam_proctoring_sessions s
+            JOIN exams e ON s.exam_id = e.id
+            JOIN courses c ON e.course_id = c.id
+            JOIN students st ON s.student_id = st.id
+            JOIN users u ON st.user_id = u.id
+            WHERE 1=1
+        """
+        params = []
+
+        if exam_id:
+            query += " AND s.exam_id = %s"
+            params.append(exam_id)
+
+        if warning_level is not None and warning_level != '':
+            query += " AND s.warning_level = %s"
+            params.append(warning_level)
+
+        query += " ORDER BY s.id DESC"
+
+        cursor.execute(query, tuple(params))
+        reports = cursor.fetchall()
+
+        total_sessions = len(reports)
+        flagged_sessions = len([r for r in reports if int(r.get('warning_level') or 0) >= 2])
+        total_violations = sum(
+            int(r.get('copy_count') or 0) +
+            int(r.get('paste_count') or 0) +
+            int(r.get('cut_count') or 0) +
+            int(r.get('tab_switch_count') or 0) +
+            int(r.get('window_blur_count') or 0) +
+            int(r.get('fullscreen_exit_count') or 0)
+            for r in reports
+        )
+        avg_answer_time = int(sum(int(r.get('total_answer_time_seconds') or 0) for r in reports) / len(reports)) if reports else 0
+
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            'summary': {
+                'total_sessions': total_sessions,
+                'flagged_sessions': flagged_sessions,
+                'total_violations': total_violations,
+                'avg_answer_time': avg_answer_time
+            },
+            'reports': reports
+        }), 200
+
+    except Exception as e:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
+    
+@app.route('/api/teacher/exam/<int:exam_id>', methods=['DELETE'])
+@require_role(['teacher'])
+def delete_exam(exam_id):
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT id, course_id
+            FROM exams
+            WHERE id = %s
+        """, (exam_id,))
+        exam = cursor.fetchone()
+
+        if not exam:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'الامتحان غير موجود'}), 404
+
+        cursor.execute("DELETE FROM exam_proctoring_events WHERE exam_id = %s", (exam_id,))
+        cursor.execute("DELETE FROM exam_proctoring_sessions WHERE exam_id = %s", (exam_id,))
+        cursor.execute("DELETE FROM exam_answers WHERE exam_id = %s", (exam_id,))
+        cursor.execute("DELETE FROM exam_results WHERE exam_id = %s", (exam_id,))
+        cursor.execute("DELETE FROM exam_questions WHERE exam_id = %s", (exam_id,))
+        cursor.execute("DELETE FROM exams WHERE id = %s", (exam_id,))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        return jsonify({'message': 'تم حذف الامتحان بنجاح'}), 200
+
+    except Exception as e:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500   
+ 
+@app.route('/api/exam/proctoring/start', methods=['POST'])
+@require_role(['student'])
+def start_exam_proctoring_session():
+    data = request.json or {}
+    exam_id = data.get('exam_id')
+
+    if not exam_id:
+        return jsonify({'error': 'exam_id مطلوب'}), 400
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT id
+            FROM students
+            WHERE user_id = %s
+        """, (session['user_id'],))
+        student = cursor.fetchone()
+
+        if not student:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'لا يوجد سجل طالب'}), 400
+
+        student_id = student['id']
+
+        cursor.execute("""
+            SELECT id
+            FROM exam_proctoring_sessions
+            WHERE exam_id = %s AND student_id = %s AND status = 'active'
+            ORDER BY id DESC
+            LIMIT 1
+        """, (exam_id, student_id))
+        existing = cursor.fetchone()
+
+        if existing:
+            cursor.close()
+            connection.close()
+            return jsonify({
+                'message': 'جلسة مراقبة موجودة مسبقًا',
+                'session_id': existing['id']
+            }), 200
+
+        cursor.execute("""
+            INSERT INTO exam_proctoring_sessions (
+                exam_id, student_id, started_at, status, warning_level
+            )
+            VALUES (%s, %s, NOW(3), 'active', 0)
+        """, (exam_id, student_id))
+
+        session_id = cursor.lastrowid
+
+        cursor.execute("""
+            INSERT INTO exam_proctoring_events (
+                session_id, exam_id, student_id, event_type, event_value
+            )
+            VALUES (%s, %s, %s, 'exam_started', 'session_started')
+        """, (session_id, exam_id, student_id))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            'message': 'تم بدء جلسة المراقبة',
+            'session_id': session_id
+        }), 200
+
+    except Exception as e:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
+    
+@app.route('/api/exam/proctoring/event', methods=['POST'])
+@require_role(['student'])
+def add_exam_proctoring_event():
+    data = request.json or {}
+
+    session_id = data.get('session_id')
+    exam_id = data.get('exam_id')
+    event_type = data.get('event_type')
+    question_id = data.get('question_id')
+    event_value = data.get('event_value')
+
+    if not session_id or not exam_id or not event_type:
+        return jsonify({'error': 'بيانات ناقصة'}), 400
+
+    allowed_events = [
+        'copy',
+        'paste',
+        'cut',
+        'tab_hidden',
+        'tab_visible',
+        'window_blur',
+        'window_focus',
+        'fullscreen_exit',
+        'answer_selected',
+        'exam_started',
+        'exam_submitted'
+    ]
+
+    if event_type not in allowed_events:
+        return jsonify({'error': 'event_type غير صالح'}), 400
+
+    connection = get_db_connection()
+    if not connection:
+        return jsonify({'error': 'خطأ في الخادم'}), 500
+
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT id
+            FROM students
+            WHERE user_id = %s
+        """, (session['user_id'],))
+        student = cursor.fetchone()
+
+        if not student:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'لا يوجد سجل طالب'}), 400
+
+        student_id = student['id']
+
+        cursor.execute("""
+            SELECT id, copy_count, paste_count, cut_count,
+                   tab_switch_count, window_blur_count, fullscreen_exit_count,
+                   warning_level
+            FROM exam_proctoring_sessions
+            WHERE id = %s AND exam_id = %s AND student_id = %s
+            LIMIT 1
+        """, (session_id, exam_id, student_id))
+        proctor = cursor.fetchone()
+
+        if not proctor:
+            cursor.close()
+            connection.close()
+            return jsonify({'error': 'جلسة المراقبة غير موجودة'}), 404
+
+        cursor.execute("""
+            INSERT INTO exam_proctoring_events (
+                session_id, exam_id, student_id, event_type, question_id, event_value, created_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, NOW(3))
+        """, (session_id, exam_id, student_id, event_type, question_id, event_value))
+
+        updates = {
+            'copy': 'copy_count',
+            'paste': 'paste_count',
+            'cut': 'cut_count',
+            'tab_hidden': 'tab_switch_count',
+            'window_blur': 'window_blur_count',
+            'fullscreen_exit': 'fullscreen_exit_count'
+        }
+
+        if event_type in updates:
+            column = updates[event_type]
+            cursor.execute(f"""
+                UPDATE exam_proctoring_sessions
+                SET {column} = {column} + 1,
+                    last_event_at = NOW(3)
+                WHERE id = %s
+            """, (session_id,))
+
+            cursor.execute("""
+                SELECT
+                    copy_count, paste_count, cut_count,
+                    tab_switch_count, window_blur_count, fullscreen_exit_count
+                FROM exam_proctoring_sessions
+                WHERE id = %s
+            """, (session_id,))
+            row = cursor.fetchone()
+
+            total_violations = (
+                row['copy_count'] +
+                row['paste_count'] +
+                row['cut_count'] +
+                row['tab_switch_count'] +
+                row['window_blur_count'] +
+                row['fullscreen_exit_count']
+            )
+
+            if total_violations >= 5:
+                warning_level = 3
+            elif total_violations >= 3:
+                warning_level = 2
+            elif total_violations >= 1:
+                warning_level = 1
+            else:
+                warning_level = 0
+
+            cursor.execute("""
+                UPDATE exam_proctoring_sessions
+                SET warning_level = %s,
+                    last_violation_at = NOW(3),
+                    first_violation_at = COALESCE(first_violation_at, NOW(3))
+                WHERE id = %s
+            """, (warning_level, session_id))
+
+        else:
+            cursor.execute("""
+                UPDATE exam_proctoring_sessions
+                SET last_event_at = NOW(3)
+                WHERE id = %s
+            """, (session_id,))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        return jsonify({'message': 'تم تسجيل الحدث'}), 200
+
+    except Exception as e:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        return jsonify({'error': str(e)}), 500
+
+
+
 @app.route('/api/teacher/courses', methods=['GET'])
 @require_role(['teacher'])
 def get_teacher_courses():

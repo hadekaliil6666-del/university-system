@@ -73,10 +73,10 @@
         <div id="questions-container"></div>
 
         <button class="btn btn-primary" onclick="addQuestion()">+ إضافة سؤال</button>
-        <button class="btn btn-success" onclick="saveExam()">💾 حفظ الامتحان</button>
-        <button class="btn btn-info" onclick="publishExam()">🚀 نشر الامتحان</button>
-        <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة</button>
-
+<button class="btn btn-success" onclick="saveExam()">💾 حفظ الامتحان</button>
+<button class="btn btn-info" onclick="publishExam()">🚀 نشر الامتحان</button>
+<button class="btn btn-danger" onclick="deleteExam()">🗑️ حذف الامتحان</button>
+<button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة</button>
         <input type="hidden" id="course-id">
     </div>
 
@@ -89,6 +89,39 @@
         let questions = [];
         let currentExamId = null;
 
+        async function deleteExam() {
+    if (!currentExamId) {
+        alert('لا يوجد امتحان محفوظ لحذفه');
+        return;
+    }
+
+    const ok = confirm('هل أنت متأكد من حذف الامتحان؟ سيتم حذف الأسئلة والنتائج المرتبطة به أيضًا');
+    if (!ok) return;
+
+    try {
+        const { response, data } = await apiFetchJson(API_URL + `/teacher/exam/${currentExamId}`, {
+            method: 'DELETE',
+            credentials: 'include'
+        });
+
+        if (!response.ok) {
+            alert(data.error || 'حدث خطأ أثناء حذف الامتحان');
+            return;
+        }
+
+        alert(data.message || 'تم حذف الامتحان بنجاح');
+        currentExamId = null;
+        questions = [];
+        document.getElementById('exam-title').value = '';
+        document.getElementById('exam-duration').value = 60;
+        document.getElementById('exam-total-marks').value = 100;
+        renderQuestions();
+        updateSummaries();
+    } catch (error) {
+        console.error('Error:', error);
+        alert('خطأ أثناء حذف الامتحان: ' + error.message);
+    }
+}
         function calculateQuestionsMarks() {
             return questions.reduce((sum, q) => sum + (parseInt(q.marks) || 0), 0);
         }

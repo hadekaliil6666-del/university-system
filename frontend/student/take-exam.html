@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>أداء الامتحان - النظام الجامعي</title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
@@ -45,6 +46,20 @@
             display: block;
             margin: 8px 0;
         }
+        .timer-box {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            display: inline-block;
+            font-weight: bold;
+        }
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 20px;
+        }
     </style>
 </head>
 <body>
@@ -53,7 +68,9 @@
             <h1>📝 أداء الامتحان</h1>
         </div>
 
-        <div id="exam-container"></div>
+        <div id="exam-container">
+            <p>جاري التحميل...</p>
+        </div>
 
         <div id="result-container" style="display: none;">
             <div class="result-card">
@@ -66,201 +83,393 @@
 
         <input type="hidden" id="exam-id">
     </div>
-<script>
-const API_BASE = 'http://127.0.0.1:5000';
-const API_URL = API_BASE + '/api';
-const courseId = new URLSearchParams(window.location.search).get('course_id');
 
-let examTimer = null;
-let timeLeft = 0;
-let isSubmitting = false;
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+        const API_URL = API_BASE + '/api';
+        const courseId = new URLSearchParams(window.location.search).get('course_id');
 
-function parseOptions(rawOptions) {
-    if (!rawOptions) return [];
-    if (Array.isArray(rawOptions)) return rawOptions;
+        let examTimer = null;
+        let timeLeft = 0;
+        let isSubmitting = false;
+        let examStartTime = null;
+        let currentQuestionStartTime = null;
+        let lastAnsweredQuestionId = null;
+        let questionTimes = {};
+        let proctoringSessionId = null;
+        let proctoringStarted = false;
 
-    if (typeof rawOptions === 'string') {
-        const text = rawOptions.trim();
-        if (!text) return [];
+        let proctoringStats = {
+            copy_count: 0,
+            paste_count: 0,
+            cut_count: 0,
+            tab_switch_count: 0,
+            window_blur_count: 0,
+            fullscreen_exit_count: 0,
+            warning_level: 0
+        };
 
-        if (text.startsWith('[')) {
+        function parseOptions(rawOptions) {
+            if (!rawOptions) return [];
+            if (Array.isArray(rawOptions)) return rawOptions;
+            if (typeof rawOptions === 'string') {
+                const text = rawOptions.trim();
+                if (!text) return [];
+                if (text.startsWith('[')) {
+                    try {
+                        const parsed = JSON.parse(text);
+                        return Array.isArray(parsed) ? parsed : [];
+                    } catch (e) {
+                        return [];
+                    }
+                }
+                return text.split(',').map(x => x.trim()).filter(Boolean);
+            }
+            if (typeof rawOptions === 'object') {
+                return Object.values(rawOptions).map(x => String(x));
+            }
+            return [];
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function nowMs() {
+            return Date.now();
+        }
+
+        function updateWarningLevel() {
+            const total =
+                proctoringStats.copy_count +
+                proctoringStats.paste_count +
+                proctoringStats.cut_count +
+                proctoringStats.tab_switch_count +
+                proctoringStats.window_blur_count +
+                proctoringStats.fullscreen_exit_count;
+
+            if (total >= 5) proctoringStats.warning_level = 3;
+            else if (total >= 3) proctoringStats.warning_level = 2;
+            else if (total >= 1) proctoringStats.warning_level = 1;
+            else proctoringStats.warning_level = 0;
+        }
+
+        async function createProctoringSession(examId) {
+            if (proctoringStarted) return;
             try {
-                const parsed = JSON.parse(text);
-                return Array.isArray(parsed) ? parsed : [];
-            } catch (e) {
-                return [];
-            }
+                const response = await fetch(API_URL + '/exam/proctoring/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ exam_id: parseInt(examId) })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    proctoringSessionId = data.session_id || null;
+                    proctoringStarted = true;
+                }
+            } catch (e) {}
         }
 
-        return text.split(',').map(x => x.trim()).filter(Boolean);
-    }
+        async function logProctoringEvent(eventType, extraData = {}) {
+            if (!proctoringSessionId) return;
 
-    if (typeof rawOptions === 'object') {
-        return Object.values(rawOptions).map(x => String(x));
-    }
-
-    return [];
-}
-
-function formatTime(seconds) {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function startExamTimer(minutes) {
-    timeLeft = (parseInt(minutes) || 60) * 60;
-    const timerEl = document.getElementById('exam-timer');
-    timerEl.textContent = formatTime(timeLeft);
-
-    if (examTimer) clearInterval(examTimer);
-
-    examTimer = setInterval(() => {
-        timeLeft -= 1;
-        timerEl.textContent = formatTime(Math.max(timeLeft, 0));
-
-        if (timeLeft <= 0) {
-            clearInterval(examTimer);
-            timerEl.textContent = '00:00';
-            submitExam(true);
-        }
-    }, 1000);
-}
-
-async function loadExam() {
-    try {
-        const response = await fetch(API_URL + `/course/${courseId}/exam`, { credentials: 'include' });
-
-        if (!response.ok) {
-            document.getElementById('exam-container').innerHTML = '<p>لا يوجد امتحان متاح حالياً</p>';
-            return;
+            try {
+                await fetch(API_URL + '/exam/proctoring/event', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        session_id: proctoringSessionId,
+                        exam_id: parseInt(document.getElementById('exam-id').value),
+                        event_type: eventType,
+                        question_id: extraData.question_id || null,
+                        event_value: extraData.event_value || null
+                    })
+                });
+            } catch (e) {}
         }
 
-        const exam = await response.json();
-        document.getElementById('exam-id').value = exam.id;
+        function startExamTimer(minutes) {
+            timeLeft = (parseInt(minutes) || 60) * 60;
+            const timerEl = document.getElementById('exam-timer');
+            if (timerEl) timerEl.textContent = formatTime(timeLeft);
 
-        const container = document.getElementById('exam-container');
-        container.innerHTML = `
-            <div class="question-card">
-                <h3>${exam.title || ''}</h3>
-                <p>المدة: ${exam.duration_minutes ?? 60} دقيقة | الدرجة الكلية: ${exam.total_marks ?? 100}</p>
-                <div class="timer-box">الوقت المتبقي: <span id="exam-timer">00:00</span></div>
-            </div>
-        `;
+            if (examTimer) clearInterval(examTimer);
 
-        startExamTimer(exam.duration_minutes ?? 60);
+            examTimer = setInterval(() => {
+                timeLeft -= 1;
+                if (timerEl) timerEl.textContent = formatTime(Math.max(timeLeft, 0));
 
-        (exam.questions || []).forEach((q, index) => {
-            const card = document.createElement('div');
-            card.className = 'question-card';
+                if (timeLeft <= 0) {
+                    clearInterval(examTimer);
+                    if (timerEl) timerEl.textContent = '00:00';
+                    submitExam(true);
+                }
+            }, 1000);
+        }
 
-            const qMarks = q.marks ?? 1;
-            const qText = q.question_text || '';
-            const qType = q.question_type || '';
-            let optionsHTML = '';
+        function attachProctoringListeners() {
+            document.addEventListener('copy', async () => {
+                proctoringStats.copy_count++;
+                updateWarningLevel();
+                await logProctoringEvent('copy');
+            });
 
-            if (qType === 'true_false') {
-                optionsHTML = `
-                    <label class="option-item">
-                        <input type="radio" name="q${q.id}" value="صح"> صح
-                    </label>
-                    <label class="option-item">
-                        <input type="radio" name="q${q.id}" value="خطأ"> خطأ
-                    </label>
-                `;
-            } else {
-                const options = parseOptions(q.options);
-                optionsHTML = options.length > 0
-                    ? options.map(opt => `
-                        <label class="option-item">
-                            <input type="radio" name="q${q.id}" value="${String(opt)}"> ${String(opt)}
-                        </label>
-                    `).join('')
-                    : '<p>لا توجد خيارات</p>';
-            }
+            document.addEventListener('paste', async () => {
+                proctoringStats.paste_count++;
+                updateWarningLevel();
+                await logProctoringEvent('paste');
+            });
 
-            card.innerHTML = `
-                <h4>سؤال ${index + 1}: ${qText} <span>(${qMarks} درجة)</span></h4>
-                ${optionsHTML}
-                <input type="hidden" class="question-id" value="${q.id}">
-            `;
+            document.addEventListener('cut', async () => {
+                proctoringStats.cut_count++;
+                updateWarningLevel();
+                await logProctoringEvent('cut');
+            });
 
-            container.appendChild(card);
-        });
+            document.addEventListener('visibilitychange', async () => {
+                if (document.hidden) {
+                    proctoringStats.tab_switch_count++;
+                    updateWarningLevel();
+                    await logProctoringEvent('tab_hidden');
+                } else {
+                    await logProctoringEvent('tab_visible');
+                }
+            });
 
-        const submitBtn = document.createElement('button');
-        submitBtn.className = 'btn btn-success';
-        submitBtn.textContent = '✅ تسليم الامتحان';
-        submitBtn.onclick = () => submitExam(false);
-        container.appendChild(submitBtn);
+            window.addEventListener('blur', async () => {
+                proctoringStats.window_blur_count++;
+                updateWarningLevel();
+                await logProctoringEvent('window_blur');
+            });
 
-    } catch (error) {
-        console.error('Error:', error);
-        document.getElementById('exam-container').innerHTML = '<p>خطأ في تحميل الامتحان</p>';
-    }
-}
+            window.addEventListener('focus', async () => {
+                await logProctoringEvent('window_focus');
+            });
 
-function collectAnswers() {
-    const answers = [];
-    document.querySelectorAll('.question-id').forEach(input => {
-        const qid = input.value;
-        const selected = document.querySelector(`input[name="q${qid}"]:checked`);
-        if (selected) {
-            answers.push({
-                question_id: parseInt(qid),
-                answer: selected.value
+            document.addEventListener('fullscreenchange', async () => {
+                if (!document.fullscreenElement) {
+                    proctoringStats.fullscreen_exit_count++;
+                    updateWarningLevel();
+                    await logProctoringEvent('fullscreen_exit');
+                }
             });
         }
-    });
-    return answers;
-}
 
-async function submitExam(isAuto = false) {
-    if (isSubmitting) return;
-    isSubmitting = true;
-
-    if (!isAuto) {
-        const ok = confirm('هل أنت متأكد من تسليم الامتحان؟ لن تتمكن من التعديل بعد الآن');
-        if (!ok) {
-            isSubmitting = false;
-            return;
-        }
-    }
-
-    try {
-        const examId = document.getElementById('exam-id').value;
-        const answers = collectAnswers();
-
-        const response = await fetch(API_URL + `/exam/${examId}/submit`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ answers }),
-            credentials: 'include'
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            alert(result.error || 'حدث خطأ أثناء التسليم');
-            isSubmitting = false;
-            return;
+        function enterFullscreen() {
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+                el.requestFullscreen().catch(() => {});
+            }
         }
 
-        if (examTimer) clearInterval(examTimer);
+        function collectAnswers() {
+            const answers = [];
+            document.querySelectorAll('.question-id').forEach(input => {
+                const qid = input.value;
+                const selected = document.querySelector(`input[name="q${qid}"]:checked`);
+                if (selected) {
+                    answers.push({
+                        question_id: parseInt(qid),
+                        answer: selected.value
+                    });
+                }
+            });
+            return answers;
+        }
 
-        document.getElementById('exam-container').style.display = 'none';
-        document.getElementById('result-container').style.display = 'block';
-        document.getElementById('score-display').textContent = `${result.score ?? 0} / ${result.total_marks ?? 100}`;
-        document.getElementById('percentage-display').textContent = `النسبة: ${Number(result.percentage ?? 0).toFixed(1)}%`;
+        function finalizeQuestionTimes() {
+            const qids = Array.from(document.querySelectorAll('.question-id')).map(el => parseInt(el.value));
+            if (qids.length > 0 && currentQuestionStartTime) {
+                const lastQid = qids[qids.length - 1];
+                questionTimes[lastQid] = Math.max(0, Math.floor((nowMs() - currentQuestionStartTime) / 1000));
+            }
+        }
 
-    } catch (error) {
-        console.error('Error:', error);
-        alert('خطأ في تسليم الامتحان: ' + error.message);
-        isSubmitting = false;
-    }
-}
+        async function loadExam() {
+            try {
+                if (!courseId) {
+                    document.getElementById('exam-container').innerHTML = '<div class="no-results">معرّف المادة غير موجود</div>';
+                    return;
+                }
 
-loadExam();
-</script>
+                const statusRes = await fetch(API_URL + `/student/exam-status/${courseId}`, {
+                    credentials: 'include'
+                });
+
+                if (!statusRes.ok) {
+                    document.getElementById('exam-container').innerHTML = '<div class="no-results">خطأ في تحميل الامتحان</div>';
+                    return;
+                }
+
+                const statusData = await statusRes.json();
+
+                if (!statusData.has_exam) {
+                    document.getElementById('exam-container').innerHTML = '<div class="no-results">لا يوجد امتحان لهذا المقرر</div>';
+                    return;
+                }
+
+                if (statusData.already_submitted) {
+                    document.getElementById('exam-container').innerHTML = '<div class="no-results">✅ قدّمت هذا الامتحان سابقًا</div>';
+                    return;
+                }
+
+                const response = await fetch(API_URL + `/course/${courseId}/exam`, { credentials: 'include' });
+
+                if (!response.ok) {
+                    document.getElementById('exam-container').innerHTML = '<div class="no-results">خطأ في تحميل الامتحان</div>';
+                    return;
+                }
+
+                const exam = await response.json();
+                document.getElementById('exam-id').value = exam.id;
+
+                const container = document.getElementById('exam-container');
+                container.innerHTML = `
+                    <div class="question-card">
+                        <h3>${exam.title || ''}</h3>
+                        <p>المدة: ${exam.duration_minutes ?? 60} دقيقة | الدرجة الكلية: ${exam.total_marks ?? 100}</p>
+                        <div class="timer-box">الوقت المتبقي: <span id="exam-timer">00:00</span></div>
+                    </div>
+                `;
+
+                await createProctoringSession(exam.id);
+                attachProctoringListeners();
+                enterFullscreen();
+
+                examStartTime = nowMs();
+                currentQuestionStartTime = nowMs();
+                startExamTimer(exam.duration_minutes ?? 60);
+
+                (exam.questions || []).forEach((q, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'question-card';
+
+                    const qMarks = q.marks ?? 1;
+                    const qText = q.question_text || '';
+                    const qType = q.question_type || '';
+                    let optionsHTML = '';
+
+                    if (qType === 'true_false') {
+                        optionsHTML = `
+                            <label class="option-item">
+                                <input type="radio" name="q${q.id}" value="صح"> صح
+                            </label>
+                            <label class="option-item">
+                                <input type="radio" name="q${q.id}" value="خطأ"> خطأ
+                            </label>
+                        `;
+                    } else {
+                        const options = parseOptions(q.options);
+                        optionsHTML = options.length > 0
+                            ? options.map(opt => `
+                                <label class="option-item">
+                                    <input type="radio" name="q${q.id}" value="${String(opt)}"> ${String(opt)}
+                                </label>
+                            `).join('')
+                            : '<p>لا توجد خيارات</p>';
+                    }
+
+                    card.innerHTML = `
+                        <h4>سؤال ${index + 1}: ${qText} <span>(${qMarks} درجة)</span></h4>
+                        ${optionsHTML}
+                        <input type="hidden" class="question-id" value="${q.id}">
+                    `;
+
+                    const radios = card.querySelectorAll(`input[name="q${q.id}"]`);
+                    radios.forEach(radio => {
+                        radio.addEventListener('change', () => {
+                            const elapsed = Math.max(0, Math.floor((nowMs() - currentQuestionStartTime) / 1000));
+                            if (lastAnsweredQuestionId !== null) {
+                                questionTimes[lastAnsweredQuestionId] = questionTimes[lastAnsweredQuestionId] || elapsed;
+                            }
+                            currentQuestionStartTime = nowMs();
+                            lastAnsweredQuestionId = q.id;
+                            logProctoringEvent('answer_selected', { question_id: q.id, event_value: String(elapsed) });
+                        });
+                    });
+
+                    container.appendChild(card);
+                });
+
+                const submitBtn = document.createElement('button');
+                submitBtn.className = 'btn btn-success';
+                submitBtn.textContent = '✅ تسليم الامتحان';
+                submitBtn.onclick = () => submitExam(false);
+                container.appendChild(submitBtn);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('exam-container').innerHTML = '<div class="no-results">خطأ في تحميل الامتحان</div>';
+            }
+        }
+
+        async function submitExam(isAuto = false) {
+            if (isSubmitting) return;
+            isSubmitting = true;
+
+            if (!isAuto) {
+                const ok = confirm('هل أنت متأكد من تسليم الامتحان؟ لن تتمكن من التعديل بعد الآن');
+                if (!ok) {
+                    isSubmitting = false;
+                    return;
+                }
+            }
+
+            try {
+                finalizeQuestionTimes();
+
+                const examId = document.getElementById('exam-id').value;
+                const answers = collectAnswers();
+
+                const payload = {
+                    answers,
+                    question_times: questionTimes,
+                    proctoring: {
+                        ...proctoringStats,
+                        started_at: examStartTime,
+                        total_exam_seconds: examStartTime ? Math.max(0, Math.floor((nowMs() - examStartTime) / 1000)) : null
+                    }
+                };
+
+                const response = await fetch(API_URL + `/exam/${examId}/submit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    credentials: 'include'
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    alert(result.error || 'حدث خطأ أثناء التسليم');
+                    isSubmitting = false;
+                    return;
+                }
+
+                if (examTimer) clearInterval(examTimer);
+
+                document.getElementById('exam-container').style.display = 'none';
+                document.getElementById('result-container').style.display = 'block';
+                document.getElementById('score-display').textContent = `${result.score ?? 0} / ${result.total_marks ?? 100}`;
+                document.getElementById('percentage-display').textContent = `النسبة: ${Number(result.percentage ?? 0).toFixed(1)}%`;
+
+                setTimeout(() => {
+                    window.location.href = '../student/dashboard.html';
+                }, 2500);
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('خطأ في تسليم الامتحان: ' + error.message);
+                isSubmitting = false;
+            }
+        }
+
+        loadExam();
+    </script>
 </body>
-</html> 
+</html>

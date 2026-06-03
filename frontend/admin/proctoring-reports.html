@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقارير المراقبة - النظام الجامعي الإلكتروني</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .page-title {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        .filters select, .filters button {
+            padding: 10px 14px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        .filters button {
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        .filters button:hover {
+            background: #5a67d8;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+        }
+        th, td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #eee;
+            text-align: center;
+            font-size: 14px;
+        }
+        th {
+            background: #f7f8fc;
+            color: #333;
+            font-weight: bold;
+        }
+        tr:hover {
+            background: #fafafa;
+        }
+        .badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        .b0 { background: #28a745; }
+        .b1 { background: #17a2b8; }
+        .b2 { background: #ffc107; color: #222; }
+        .b3 { background: #dc3545; }
+        .back-btn {
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        .summary-card .num {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .summary-card .txt {
+            color: #666;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container admin-container">
+        <div class="header">
+            <h1>🧾 تقارير المراقبة</h1>
+            <p>عرض تقارير الطلاب أثناء الامتحان</p>
+        </div>
+
+        <a href="dashboard.html" class="btn btn-primary back-btn">⬅ العودة للوحة الإدارة</a>
+
+        <div class="summary">
+            <div class="summary-card">
+                <div class="num" id="totalSessions">0</div>
+                <div class="txt">إجمالي الجلسات</div>
+            </div>
+            <div class="summary-card">
+                <div class="num" id="flaggedSessions">0</div>
+                <div class="txt">الجلسات المشبوهة</div>
+            </div>
+            <div class="summary-card">
+                <div class="num" id="totalViolations">0</div>
+                <div class="txt">إجمالي المخالفات</div>
+            </div>
+            <div class="summary-card">
+                <div class="num" id="avgTime">0</div>
+                <div class="txt">متوسط زمن الإجابة</div>
+            </div>
+        </div>
+
+        <div class="filters">
+            <select id="examFilter">
+                <option value="">كل الامتحانات</option>
+            </select>
+            <select id="levelFilter">
+                <option value="">كل المستويات</option>
+                <option value="0">طبيعي</option>
+                <option value="1">مخالفة بسيطة</option>
+                <option value="2">إنذار</option>
+                <option value="3">مشتبه جدًا</option>
+            </select>
+            <button onclick="loadReports()">تحديث التقرير</button>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الطالب</th>
+                        <th>الامتحان</th>
+                        <th>المادة</th>
+                        <th>نسخ</th>
+                        <th>لصق</th>
+                        <th>قص</th>
+                        <th>تبديل تبويب</th>
+                        <th>خروج من النافذة</th>
+                        <th>مستوى التحذير</th>
+                        <th>زمن الإجابة</th>
+                        <th>آخر مخالفة</th>
+                    </tr>
+                </thead>
+                <tbody id="reportsBody">
+                    <tr>
+                        <td colspan="13">جاري التحميل...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+const API_BASE = 'http://127.0.0.1:5000';
+const API_URL = API_BASE + '/api';
+
+fetch(API_URL + '/me', { credentials: 'include' })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.user || data.user.role !== 'admin') {
+            window.location.href = '../login.html';
+        }
+    })
+    .catch(() => {
+        window.location.href = '../login.html';
+    });
+
+function levelBadge(level) {
+    const labels = ['طبيعي', 'مخالفة بسيطة', 'إنذار', 'مشتبه جدًا'];
+    return `<span class="badge b${level}">${labels[level] || 'طبيعي'}</span>`;
+}
+
+function formatSeconds(seconds) {
+    seconds = parseInt(seconds || 0);
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m} دقيقة ${s} ثانية`;
+}
+
+async function loadFilters() {
+    try {
+        const res = await fetch(API_URL + '/admin/proctoring/filters', { credentials: 'include' });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const examFilter = document.getElementById('examFilter');
+        (data.exams || []).forEach(ex => {
+            const opt = document.createElement('option');
+            opt.value = ex.id;
+            opt.textContent = ex.title;
+            examFilter.appendChild(opt);
+        });
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadReports() {
+    const examId = document.getElementById('examFilter').value;
+    const level = document.getElementById('levelFilter').value;
+
+    let url = API_URL + '/admin/proctoring/reports';
+    const params = new URLSearchParams();
+
+    if (examId) params.append('exam_id', examId);
+    if (level !== '') params.append('warning_level', level);
+
+    const queryString = params.toString();
+    if (queryString) {
+        url += '?' + queryString;
+    }
+
+    try {
+        const res = await fetch(url, { credentials: 'include' });
+        const body = document.getElementById('reportsBody');
+
+        if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            console.error('Reports API error:', res.status, errText);
+            body.innerHTML = '<tr><td colspan="13">حدث خطأ أثناء تحميل التقارير</td></tr>';
+            return;
+        }
+
+        const data = await res.json();
+        const reports = Array.isArray(data.reports) ? data.reports : [];
+
+        document.getElementById('totalSessions').textContent = data.summary?.total_sessions ?? 0;
+        document.getElementById('flaggedSessions').textContent = data.summary?.flagged_sessions ?? 0;
+        document.getElementById('totalViolations').textContent = data.summary?.total_violations ?? 0;
+        document.getElementById('avgTime').textContent = formatSeconds(data.summary?.avg_answer_time ?? 0);
+
+        if (!reports.length) {
+            body.innerHTML = '<tr><td colspan="13">لا توجد تقارير</td></tr>';
+            return;
+        }
+
+        body.innerHTML = reports.map(r => `
+            <tr>
+                <td>${r.student_name || ''}</td>
+                <td>${r.exam_title || ''}</td>
+                <td>${r.course_name || ''}</td>
+                <td>${r.copy_count || 0}</td>
+                <td>${r.paste_count || 0}</td>
+                <td>${r.cut_count || 0}</td>
+                <td>${r.tab_switch_count || 0}</td>
+                <td>${r.window_blur_count || 0}</td>
+                <td>${levelBadge(Number(r.warning_level || 0))}</td>
+                <td>${formatSeconds(r.total_answer_time_seconds || 0)}</td>
+                <td>${r.last_violation_at || '-'}</td>
+            </tr>
+        `).join('');
+
+    } catch (e) {
+        console.error(e);
+        document.getElementById('reportsBody').innerHTML = '<tr><td colspan="13">خطأ في الاتصال بالخادم</td></tr>';
+    }
+}
+loadFilters().then(loadReports);
+</script>
+</body>
+</html>

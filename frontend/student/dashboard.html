@@ -100,6 +100,7 @@
         }
         .btn-enroll { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
         .btn-exam { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .btn-exam.disabled,
         .btn-enroll.disabled {
             background: #ccc;
             cursor: not-allowed;
@@ -412,6 +413,7 @@ async function loadEnrolledCourses() {
     `).join('');
 }
 
+
 async function loadGrades() {
     const response = await fetch(API_URL + '/student/enrollments', { credentials: 'include' });
     const container = document.getElementById('grades-container');
@@ -434,15 +436,15 @@ async function loadGrades() {
 
         if (enrollment.exam_score !== null && enrollment.exam_score !== undefined) {
             const score = Number(enrollment.exam_score);
-            const total = 100;
-            const percentage = score;
-
             let badgeClass = 'grade-good';
-            if (percentage >= 90) badgeClass = 'grade-excellent';
-            else if (percentage < 70) badgeClass = 'grade-fail';
+            if (score >= 90) badgeClass = 'grade-excellent';
+            else if (score < 70) badgeClass = 'grade-fail';
 
             gradeBadge = `<span class="grade-badge ${badgeClass}">النتيجة: ${score}%</span>`;
-        } else if (enrollment.has_exam) {
+            examButton = `<button class="btn-exam disabled" disabled>✅ قدّمت الامتحان سابقًا</button>`;
+        } else if (enrollment.already_submitted == 1) {
+            examButton = `<button class="btn-exam disabled" disabled>✅ قدّمت الامتحان سابقًا</button>`;
+        } else if (enrollment.has_exam == 1) {
             examButton = `<button class="btn-exam" onclick="location.href='take-exam.html?course_id=${enrollment.course_id}'">📝 أداء الامتحان</button>`;
         }
 
