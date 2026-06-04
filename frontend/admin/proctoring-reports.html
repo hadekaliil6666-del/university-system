@@ -4,12 +4,83 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تقارير المراقبة - النظام الجامعي الإلكتروني</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="../css/style.css">
+
     <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --success: #16a34a;
+            --info: #17a2b8;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --card: rgba(255, 255, 255, 0.84);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+            background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .panel {
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            padding: 22px;
+        }
+
         .page-title {
             text-align: center;
             margin-bottom: 25px;
         }
+
         .filters {
             display: flex;
             gap: 10px;
@@ -17,260 +88,363 @@
             margin-bottom: 20px;
             justify-content: center;
         }
-        .filters select, .filters button {
-            padding: 10px 14px;
-            border-radius: 6px;
-            border: 1px solid #ccc;
-            font-size: 14px;
-        }
+
+        .filters select,
         .filters button {
-            background: #667eea;
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            font-size: 14px;
+            background: white;
+            font-family: inherit;
+            transition: 0.25s ease;
+        }
+
+        .filters select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79,70,229,0.12);
+        }
+
+        .filters button {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             color: white;
             border: none;
             cursor: pointer;
+            font-weight: 800;
+            box-shadow: 0 12px 24px rgba(79,70,229,0.18);
         }
+
         .filters button:hover {
-            background: #5a67d8;
+            transform: translateY(-1px);
         }
+
         .table-wrapper {
             overflow-x: auto;
             background: white;
-            border-radius: 10px;
+            border-radius: 18px;
             box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            border: 1px solid #e5e7eb;
         }
+
         table {
             width: 100%;
             border-collapse: collapse;
             min-width: 1100px;
         }
+
         th, td {
             padding: 12px 10px;
             border-bottom: 1px solid #eee;
             text-align: center;
             font-size: 14px;
+            white-space: nowrap;
         }
+
         th {
             background: #f7f8fc;
             color: #333;
-            font-weight: bold;
+            font-weight: 800;
         }
+
         tr:hover {
             background: #fafafa;
         }
+
         .badge {
             display: inline-block;
             padding: 6px 10px;
             border-radius: 999px;
             font-size: 12px;
-            font-weight: bold;
+            font-weight: 800;
             color: white;
         }
+
         .b0 { background: #28a745; }
         .b1 { background: #17a2b8; }
         .b2 { background: #ffc107; color: #222; }
         .b3 { background: #dc3545; }
+
         .back-btn {
             margin-bottom: 15px;
             display: inline-block;
         }
+
         .summary {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: 15px;
             margin-bottom: 20px;
         }
+
         .summary-card {
             background: white;
-            border-radius: 10px;
+            border-radius: 18px;
             padding: 18px;
             text-align: center;
             box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            border: 1px solid #e5e7eb;
         }
+
         .summary-card .num {
             font-size: 28px;
-            font-weight: bold;
-            color: #667eea;
+            font-weight: 800;
+            color: var(--primary);
         }
+
         .summary-card .txt {
-            color: #666;
+            color: var(--muted);
             margin-top: 6px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: 800;
+            transition: 0.25s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 12px 24px rgba(79,70,229,0.18);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 18px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 26px;
+            }
         }
     </style>
 </head>
 <body>
+        <header class="admin-header">
+    <div class="admin-header-left">
+        <a href="dashboard.html">  <img src="../img/logo.png" alt="Logo" class="admin-logo">  </a> 
+        
+        <div class="admin-title">
+           <h1>   النظام الجامعي الإلكتروني</h1>
+            <p>لوحة الإدارة</p>
+        </div>
+    </div>
+
+    <nav class="admin-nav">
+        <a href="requests.html" class="quick-link"> طلبات القبول</a>
+        <a href="students.html" class="quick-link"> الطلاب المقبولين</a>
+        <a href="courses.html" class="quick-link"> إدارة المواد</a>
+        <a href="instructors.html" class="quick-link"> المدرسون</a>
+        <a href="payments.html" class="quick-link"> طلبات الدفع</a>
+        <a href="proctoring-reports.html" class="quick-link"> التقارير</a>
+    </nav>
+
+    <button class="logout-btn" onclick="logout()">تسجيل الخروج</button>
+</header>
     <div class="container admin-container">
+        <!-- رأس الصفحة -->
         <div class="header">
+            <br><br><br>
             <h1>🧾 تقارير المراقبة</h1>
             <p>عرض تقارير الطلاب أثناء الامتحان</p>
         </div>
 
-        <a href="dashboard.html" class="btn btn-primary back-btn">⬅ العودة للوحة الإدارة</a>
+        <div class="panel">
+            <!-- زر العودة -->
 
-        <div class="summary">
-            <div class="summary-card">
-                <div class="num" id="totalSessions">0</div>
-                <div class="txt">إجمالي الجلسات</div>
+            <!-- ملخص الإحصائيات -->
+            <div class="summary">
+                <div class="summary-card">
+                    <div class="num" id="totalSessions">0</div>
+                    <div class="txt">إجمالي الجلسات</div>
+                </div>
+                <div class="summary-card">
+                    <div class="num" id="flaggedSessions">0</div>
+                    <div class="txt">الجلسات المشبوهة</div>
+                </div>
+                <div class="summary-card">
+                    <div class="num" id="totalViolations">0</div>
+                    <div class="txt">إجمالي المخالفات</div>
+                </div>
+                <div class="summary-card">
+                    <div class="num" id="avgTime">0</div>
+                    <div class="txt">متوسط زمن الإجابة</div>
+                </div>
             </div>
-            <div class="summary-card">
-                <div class="num" id="flaggedSessions">0</div>
-                <div class="txt">الجلسات المشبوهة</div>
-            </div>
-            <div class="summary-card">
-                <div class="num" id="totalViolations">0</div>
-                <div class="txt">إجمالي المخالفات</div>
-            </div>
-            <div class="summary-card">
-                <div class="num" id="avgTime">0</div>
-                <div class="txt">متوسط زمن الإجابة</div>
-            </div>
-        </div>
 
-        <div class="filters">
-            <select id="examFilter">
-                <option value="">كل الامتحانات</option>
-            </select>
-            <select id="levelFilter">
-                <option value="">كل المستويات</option>
-                <option value="0">طبيعي</option>
-                <option value="1">مخالفة بسيطة</option>
-                <option value="2">إنذار</option>
-                <option value="3">مشتبه جدًا</option>
-            </select>
-            <button onclick="loadReports()">تحديث التقرير</button>
-        </div>
+            <!-- الفلاتر -->
+            <div class="filters">
+                <select id="examFilter">
+                    <option value="">كل الامتحانات</option>
+                </select>
+                <select id="levelFilter">
+                    <option value="">كل المستويات</option>
+                    <option value="0">طبيعي</option>
+                    <option value="1">مخالفة بسيطة</option>
+                    <option value="2">مشتبه به</option>
+                    <option value="3">درجة اشتباه عالية</option>
+                </select>
+                <button onclick="loadReports()">تحديث التقرير</button>
+            </div>
 
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>الطالب</th>
-                        <th>الامتحان</th>
-                        <th>المادة</th>
-                        <th>نسخ</th>
-                        <th>لصق</th>
-                        <th>قص</th>
-                        <th>تبديل تبويب</th>
-                        <th>خروج من النافذة</th>
-                        <th>مستوى التحذير</th>
-                        <th>زمن الإجابة</th>
-                        <th>آخر مخالفة</th>
-                    </tr>
-                </thead>
-                <tbody id="reportsBody">
-                    <tr>
-                        <td colspan="13">جاري التحميل...</td>
-                    </tr>
-                </tbody>
-            </table>
+            <!-- جدول التقارير -->
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>الطالب</th>
+                            <th>الامتحان</th>
+                            <th>المادة</th>
+                            <th>نسخ</th>
+                            <th>لصق</th>
+                            <th>قص</th>
+                            <th>تبديل تبويب</th>
+                            <th>خروج من النافذة</th>
+                            <th>مستوى التحذير</th>
+                            <th>زمن الإجابة</th>
+                            <th>آخر مخالفة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportsBody">
+                        <tr>
+                            <td colspan="11" class="empty">جاري التحميل...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
-<script>
-const API_BASE = 'http://127.0.0.1:5000';
-const API_URL = API_BASE + '/api';
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+        const API_URL = API_BASE + '/api';
 
-fetch(API_URL + '/me', { credentials: 'include' })
-    .then(res => res.json())
-    .then(data => {
-        if (!data.user || data.user.role !== 'admin') {
+        /* التحقق من صلاحية المدير */
+        fetch(API_URL + '/me', { credentials: 'include' })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.user || data.user.role !== 'admin') {
+                    window.location.href = '../login.html';
+                }
+            })
+            .catch(() => {
+                window.location.href = '../login.html';
+            });
+
+        /* تحويل مستوى التحذير إلى شارة ملونة */
+            function levelBadge(level) {
+                const labels = ['طبيعي', 'مخالفة بسيطة', 'مشتبه به', 'درجة اشتباه عالية'];
+                return `<span class="badge b${level}">${labels[level] || 'طبيعي'}</span>`;
+            }
+
+        /* تنسيق الزمن بالثواني إلى دقائق وثوانٍ */
+        function formatSeconds(seconds) {
+            seconds = parseInt(seconds || 0);
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m} دقيقة ${s} ثانية`;
+        }
+
+        /* تحميل قائمة الامتحانات داخل الفلتر */
+        async function loadFilters() {
+            try {
+                const res = await fetch(API_URL + '/admin/proctoring/filters', { credentials: 'include' });
+                if (!res.ok) return;
+
+                const data = await res.json();
+                const examFilter = document.getElementById('examFilter');
+
+                (data.exams || []).forEach(ex => {
+                    const opt = document.createElement('option');
+                    opt.value = ex.id;
+                    opt.textContent = ex.title || 'بدون عنوان';
+                    examFilter.appendChild(opt);
+                });
+            } catch (e) {}
+        }
+        /* تسجيل الخروج */
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
             window.location.href = '../login.html';
         }
-    })
-    .catch(() => {
-        window.location.href = '../login.html';
-    });
 
-function levelBadge(level) {
-    const labels = ['طبيعي', 'مخالفة بسيطة', 'إنذار', 'مشتبه جدًا'];
-    return `<span class="badge b${level}">${labels[level] || 'طبيعي'}</span>`;
-}
+        /* تحميل التقارير حسب الفلاتر المحددة */
+        async function loadReports() {
+            const examId = document.getElementById('examFilter').value;
+            const level = document.getElementById('levelFilter').value;
 
-function formatSeconds(seconds) {
-    seconds = parseInt(seconds || 0);
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m} دقيقة ${s} ثانية`;
-}
+            let url = API_URL + '/admin/proctoring/reports';
+            const params = new URLSearchParams();
 
-async function loadFilters() {
-    try {
-        const res = await fetch(API_URL + '/admin/proctoring/filters', { credentials: 'include' });
-        if (!res.ok) return;
-        const data = await res.json();
+            if (examId) params.append('exam_id', examId);
+            if (level !== '') params.append('warning_level', level);
 
-        const examFilter = document.getElementById('examFilter');
-        (data.exams || []).forEach(ex => {
-            const opt = document.createElement('option');
-            opt.value = ex.id;
-            opt.textContent = ex.title;
-            examFilter.appendChild(opt);
-        });
-    } catch (e) {
-        console.error(e);
-    }
-}
+            const queryString = params.toString();
+            if (queryString) {
+                url += '?' + queryString;
+            }
 
-async function loadReports() {
-    const examId = document.getElementById('examFilter').value;
-    const level = document.getElementById('levelFilter').value;
+            const body = document.getElementById('reportsBody');
 
-    let url = API_URL + '/admin/proctoring/reports';
-    const params = new URLSearchParams();
+            try {
+                const res = await fetch(url, { credentials: 'include' });
 
-    if (examId) params.append('exam_id', examId);
-    if (level !== '') params.append('warning_level', level);
+                if (!res.ok) {
+                    body.innerHTML = '<tr><td colspan="11" class="empty">حدث خطأ أثناء تحميل التقارير</td></tr>';
+                    return;
+                }
 
-    const queryString = params.toString();
-    if (queryString) {
-        url += '?' + queryString;
-    }
+                const data = await res.json();
+                const reports = Array.isArray(data.reports) ? data.reports : [];
 
-    try {
-        const res = await fetch(url, { credentials: 'include' });
-        const body = document.getElementById('reportsBody');
+                document.getElementById('totalSessions').textContent = data.summary?.total_sessions ?? 0;
+                document.getElementById('flaggedSessions').textContent = data.summary?.flagged_sessions ?? 0;
+                document.getElementById('totalViolations').textContent = data.summary?.total_violations ?? 0;
+                document.getElementById('avgTime').textContent = formatSeconds(data.summary?.avg_answer_time ?? 0);
 
-        if (!res.ok) {
-            const errText = await res.text().catch(() => '');
-            console.error('Reports API error:', res.status, errText);
-            body.innerHTML = '<tr><td colspan="13">حدث خطأ أثناء تحميل التقارير</td></tr>';
-            return;
+                if (!reports.length) {
+                    body.innerHTML = '<tr><td colspan="11" class="empty">لا توجد تقارير</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = reports.map(r => `
+                    <tr>
+                        <td>${r.student_name || '-'}</td>
+                        <td>${r.exam_title || '-'}</td>
+                        <td>${r.course_name || '-'}</td>
+                        <td>${r.copy_count || 0}</td>
+                        <td>${r.paste_count || 0}</td>
+                        <td>${r.cut_count || 0}</td>
+                        <td>${r.tab_switch_count || 0}</td>
+                        <td>${r.window_blur_count || 0}</td>
+                        <td>${levelBadge(Number(r.warning_level || 0))}</td>
+                        <td>${formatSeconds(r.total_answer_time_seconds || 0)}</td>
+                        <td>${r.last_violation_at || '-'}</td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                body.innerHTML = '<tr><td colspan="11" class="empty">خطأ في الاتصال بالخادم</td></tr>';
+            }
         }
 
-        const data = await res.json();
-        const reports = Array.isArray(data.reports) ? data.reports : [];
-
-        document.getElementById('totalSessions').textContent = data.summary?.total_sessions ?? 0;
-        document.getElementById('flaggedSessions').textContent = data.summary?.flagged_sessions ?? 0;
-        document.getElementById('totalViolations').textContent = data.summary?.total_violations ?? 0;
-        document.getElementById('avgTime').textContent = formatSeconds(data.summary?.avg_answer_time ?? 0);
-
-        if (!reports.length) {
-            body.innerHTML = '<tr><td colspan="13">لا توجد تقارير</td></tr>';
-            return;
-        }
-
-        body.innerHTML = reports.map(r => `
-            <tr>
-                <td>${r.student_name || ''}</td>
-                <td>${r.exam_title || ''}</td>
-                <td>${r.course_name || ''}</td>
-                <td>${r.copy_count || 0}</td>
-                <td>${r.paste_count || 0}</td>
-                <td>${r.cut_count || 0}</td>
-                <td>${r.tab_switch_count || 0}</td>
-                <td>${r.window_blur_count || 0}</td>
-                <td>${levelBadge(Number(r.warning_level || 0))}</td>
-                <td>${formatSeconds(r.total_answer_time_seconds || 0)}</td>
-                <td>${r.last_violation_at || '-'}</td>
-            </tr>
-        `).join('');
-
-    } catch (e) {
-        console.error(e);
-        document.getElementById('reportsBody').innerHTML = '<tr><td colspan="13">خطأ في الاتصال بالخادم</td></tr>';
-    }
-}
-loadFilters().then(loadReports);
-</script>
+        /* بدء التحميل */
+        loadFilters().then(loadReports);
+        document.getElementById('examFilter').addEventListener('change', loadReports);
+        document.getElementById('levelFilter').addEventListener('change', loadReports);
+    </script>
 </body>
 </html>

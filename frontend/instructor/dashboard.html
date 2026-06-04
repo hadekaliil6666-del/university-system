@@ -4,25 +4,164 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة المدرس - النظام الجامعي</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="../css/style.css">
+
     <style>
-        .course-card {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --success: #16a34a;
+            --info: #0ea5e9;
+            --danger: #dc2626;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --card: rgba(255, 255, 255, 0.84);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
         }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+             background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        h2 {
+            margin: 0 0 18px;
+            color: var(--text);
+            font-size: 22px;
+        }
+
+        #courses-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .course-card {
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+        }
+
+        .course-card h3 {
+            margin-top: 0;
+            color: var(--primary-dark);
+        }
+
+        .course-card p {
+            margin: 8px 0;
+            color: #374151;
+            line-height: 1.8;
+        }
+
         .btn {
-            padding: 10px 20px;
+            padding: 12px 20px;
             border: none;
-            border-radius: 5px;
+            border-radius: 14px;
             cursor: pointer;
             margin: 5px;
+            font-weight: 800;
+            transition: 0.25s ease;
+            text-decoration: none;
+            display: inline-block;
         }
-        .btn-primary { background: #667eea; color: white; }
-        .btn-success { background: #28a745; color: white; }
-        .btn-info { background: #17a2b8; color: white; }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 12px 24px rgba(79,70,229,0.18);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            box-shadow: 0 12px 24px rgba(22,163,74,0.18);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, var(--info), #0284c7);
+            color: white;
+            box-shadow: 0 12px 24px rgba(14,165,233,0.18);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #ef4444);
+            color: white;
+            box-shadow: 0 12px 24px rgba(220,38,38,0.18);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 18px;
+            background: rgba(255,255,255,0.72);
+            border-radius: 18px;
+            border: 1px dashed rgba(203,213,225,0.9);
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 26px;
+            }
+
+            #courses-container {
+                grid-template-columns: 1fr;
+            }
+
+            .btn {
+                width: 100%;
+                margin: 6px 0;
+                text-align: center;
+            }
+        }
     </style>
 </head>
 <body>
@@ -33,103 +172,98 @@
         </div>
 
         <h2>📚 المواد التي أدرسها</h2>
-        <div id="courses-container"></div>
+        <div id="courses-container">
+            <div class="empty-state">جاري التحميل...</div>
+        </div>
 
         <div style="margin-top: 30px; text-align: center;">
             <button class="btn btn-danger" onclick="logout()">تسجيل خروج</button>
         </div>
     </div>
 
-   <script>
-const API_BASE = 'http://127.0.0.1:5000';
-const API_URL = API_BASE + '/api';
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+        const API_URL = API_BASE + '/api';
 
-async function checkTeacherAuth() {
-    try {
-        const res = await fetch(API_URL + '/me', {
-            credentials: 'include'
-        });
+        async function checkTeacherAuth() {
+            try {
+                const res = await fetch(API_URL + '/me', {
+                    credentials: 'include'
+                });
 
-        const data = await res.json().catch(() => ({}));
+                const data = await res.json().catch(() => ({}));
 
-        if (!res.ok || !data.user || data.user.role !== 'teacher') {
-            window.location.href = '../login.html';
-            return false;
+                if (!res.ok || !data.user || data.user.role !== 'teacher') {
+                    window.location.href = '../login.html';
+                    return false;
+                }
+
+                return true;
+            } catch (error) {
+                window.location.href = '../login.html';
+                return false;
+            }
         }
 
-        return true;
-    } catch (error) {
-        window.location.href = '../login.html';
-        return false;
-    }
-}
-
-async function logout() {
-    try {
-        await fetch(API_URL + '/logout', {
-            method: 'POST',
-            credentials: 'include'
-        });
-    } finally {
-        window.location.href = '../login.html';
-    }
-}
-
-async function loadCourses() {
-    try {
-        const response = await fetch(API_URL + '/teacher/courses', {
-            credentials: 'include'
-        });
-
-        const courses = await response.json().catch(() => []);
-
-        const container = document.getElementById('courses-container');
-        container.innerHTML = '';
-
-        if (!response.ok) {
-            container.innerHTML = '<p>خطأ في تحميل المواد</p>';
-            return;
+        async function logout() {
+            try {
+                await fetch(API_URL + '/logout', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+            } finally {
+                window.location.href = '../login.html';
+            }
         }
 
-        if (!Array.isArray(courses) || courses.length === 0) {
-            container.innerHTML = '<p>لا توجد مواد مسندة إليك</p>';
-            return;
+        async function loadCourses() {
+            const container = document.getElementById('courses-container');
+
+            try {
+                const response = await fetch(API_URL + '/teacher/courses', {
+                    credentials: 'include'
+                });
+
+                const courses = await response.json().catch(() => []);
+
+                if (!response.ok) {
+                    container.innerHTML = '<div class="empty-state">خطأ في تحميل المواد</div>';
+                    return;
+                }
+
+                if (!Array.isArray(courses) || courses.length === 0) {
+                    container.innerHTML = '<div class="empty-state">لا توجد مواد مسندة إليك</div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+
+                courses.forEach(course => {
+                    const card = document.createElement('div');
+                    card.className = 'course-card';
+                    card.innerHTML = `
+                        <h3>${course.name || '-'}</h3>
+                        <p>الكود: ${course.code || '-'}</p>
+                        <p>الطلاب المسجلين: <strong>${course.enrolled_count || 0}</strong></p>
+                        <div style="margin-top: 14px;">
+                            <button class="btn btn-info" onclick="location.href='students.html?course_id=${course.id}'">👥 الطلاب المسجلين</button>
+                            <button class="btn btn-primary" onclick="location.href='exam.html?course_id=${course.id}'">📝 وضع الاختبار</button>
+                            <button class="btn btn-success" onclick="location.href='exam-results.html?course_id=${course.id}'">📊 نتائج الامتحانات</button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                container.innerHTML = '<div class="empty-state">خطأ في الاتصال</div>';
+            }
         }
 
-        courses.forEach(course => {
-            const card = document.createElement('div');
-            card.className = 'course-card';
-            card.innerHTML = `
-                <h3>${course.name}</h3>
-                <p>الكود: ${course.code}</p>
-                <p>الطلاب المسجلين: <strong>${course.enrolled_count || 0}</strong></p>
-                <div>
-                    <button class="btn btn-info" onclick="location.href='students.html?course_id=${course.id}'">
-                        👥 الطلاب المسجلين
-                    </button>
-                    <button class="btn btn-primary" onclick="location.href='exam.html?course_id=${course.id}'">
-                        📝 وضع الاختبار
-                    </button>
-                    <button class="btn btn-success" onclick="location.href='exam-results.html?course_id=${course.id}'">
-                        📊 نتائج الامتحانات
-                    </button>
-                </div>
-            `;
-            container.appendChild(card);
-        });
-    } catch (error) {
-        console.error('Error:', error);
-        const container = document.getElementById('courses-container');
-        container.innerHTML = '<p>خطأ في الاتصال</p>';
-    }
-}
-
-(async function init() {
-    const ok = await checkTeacherAuth();
-    if (ok) {
-        await loadCourses();
-    }
-})();
-</script>
+        (async function init() {
+            const ok = await checkTeacherAuth();
+            if (ok) {
+                await loadCourses();
+            }
+        })();
+    </script>
 </body>
 </html>

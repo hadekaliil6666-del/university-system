@@ -4,200 +4,381 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>الطلاب والنتائج - النظام الجامعي</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="../css/style.css">
+
     <style>
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        table th { background: #667eea; color: white; padding: 12px; text-align: center; }
-        table td { padding: 10px; text-align: center; border: 1px solid #ddd; }
-        table tr:nth-child(even) { background: #f9f9f9; }
-        .btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
-        .btn-primary { background: #667eea; color: white; }
-        .btn-info { background: #17a2b8; color: white; }
-        .score-high { color: #28a745; font-weight: bold; }
-        .score-medium { color: #ffc107; font-weight: bold; }
-        .score-low { color: #dc3545; font-weight: bold; }
-        .tabs { margin-bottom: 20px; }
+        /* ==============================
+           متغيرات الألوان الأساسية
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --card: rgba(255, 255, 255, 0.84);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+             background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        .course-title {
+            margin: 10px 0 0;
+            color: var(--muted);
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* شريط التبويبات */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
         .tab {
-            padding: 10px 20px;
-            background: #f0f0f0;
-            border: none;
+            padding: 12px 18px;
+            background: rgba(255,255,255,0.82);
+            border: 1px solid rgba(229,231,235,0.9);
             cursor: pointer;
-            margin: 5px;
-            border-radius: 5px;
+            border-radius: 14px;
+            font-weight: 800;
+            transition: 0.25s ease;
+            color: #374151;
         }
+
+        .tab:hover {
+            transform: translateY(-1px);
+            border-color: rgba(79,70,229,0.28);
+        }
+
         .tab.active {
-            background: #667eea;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             color: white;
+            border-color: transparent;
+            box-shadow: 0 12px 24px rgba(79,70,229,0.18);
         }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
+
+        .tab-content {
+            display: none;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            overflow: hidden;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: transparent;
+        }
+
+        table th {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 14px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        table td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #e5e7eb;
+            white-space: nowrap;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        tbody tr:hover {
+            background: #eef2ff;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 800;
+            transition: 0.25s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 12px 24px rgba(79,70,229,0.18);
+        }
+
+        .score-high {
+            color: var(--success);
+            font-weight: 800;
+        }
+
+        .score-medium {
+            color: var(--warning);
+            font-weight: 800;
+        }
+
+        .score-low {
+            color: var(--danger);
+            font-weight: 800;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--muted);
+            font-size: 18px;
+        }
+
+        .section-box {
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 26px;
+            }
+
+            .tab {
+                width: 100%;
+                text-align: center;
+            }
+        }
     </style>
 </head>
 <body>
+    <!-- الحاوية الرئيسية -->
     <div class="container">
+        <!-- عنوان الصفحة -->
         <div class="header">
             <h1>👥 الطلاب والنتائج</h1>
+            <p id="course-name" class="course-title"></p>
         </div>
 
-        <h2 id="course-name"></h2>
-        
+        <!-- أزرار التبويب -->
         <div class="tabs">
-            <button class="tab active" onclick="showTab('students')">👥 الطلاب المسجلين</button>
-            <button class="tab" onclick="showTab('results')">📊 نتائج الامتحانات</button>
+            <button class="tab active" onclick="showTab('students', this)">👥 الطلاب المسجلين</button>
+            <button class="tab" onclick="showTab('results', this)">📊 نتائج الامتحانات</button>
         </div>
 
-        <!-- Tab 1: الطلاب المسجلين -->
+        <!-- تبويب الطلاب -->
         <div id="students-tab" class="tab-content active">
-            <table>
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>الاسم</th>
-                        <th>البريد</th>
-                        <th>الرقم الجامعي</th>
-                        <th>البرنامج</th>
-                        <th>التسجيل</th>
-                    </tr>
-                </thead>
-                <tbody id="students-body">
-                    <tr><td colspan="6">جاري التحميل...</td></tr>
-                </tbody>
-            </table>
+            <div class="section-box table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>الاسم</th>
+                            <th>البريد</th>
+                            <th>الرقم الجامعي</th>
+                            <th>البرنامج</th>
+                            <th>التسجيل</th>
+                        </tr>
+                    </thead>
+                    <tbody id="students-body">
+                        <tr><td colspan="6"><div class="empty-state">جاري التحميل...</div></td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        <!-- Tab 2: نتائج الامتحانات -->
+        <!-- تبويب النتائج -->
         <div id="results-tab" class="tab-content">
-            <table>
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>الاسم</th>
-                        <th>البريد</th>
-                        <th>الدرجة</th>
-                        <th>النسبة</th>
-                        <th>التسليم</th>
-                    </tr>
-                </thead>
-                <tbody id="results-body">
-                    <tr><td colspan="6">جاري التحميل...</td></tr>
-                </tbody>
-            </table>
+            <div class="section-box table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>الاسم</th>
+                            <th>البريد</th>
+                            <th>الدرجة</th>
+                            <th>النسبة</th>
+                            <th>التسليم</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-body">
+                        <tr><td colspan="6"><div class="empty-state">جاري التحميل...</div></td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
+        <!-- زر العودة -->
         <div style="margin-top: 30px; text-align: center;">
             <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة للرئيسية</button>
         </div>
     </div>
 
     <script>
+        /* عنوان الخادم وواجهة الـ API */
         const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
         const courseId = new URLSearchParams(window.location.search).get('course_id');
 
-        // تبديل التبويبات
-        function showTab(tabName) {
+        /* تبديل التبويبات */
+        function showTab(tabName, btn) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-            
-            document.querySelector(`.tab:nth-child(${tabName === 'students' ? 1 : 2})`).classList.add('active');
+
+            btn.classList.add('active');
             document.getElementById(`${tabName}-tab`).classList.add('active');
         }
 
-        // تحميل الطلاب
-       async function loadStudents() {
-    const tbody = document.getElementById('students-body');
+        /* تحميل الطلاب المسجلين */
+        async function loadStudents() {
+            const tbody = document.getElementById('students-body');
 
-    try {
-        const response = await fetch(`${API_URL}/course/${courseId}/students`, {
-            credentials: 'include'
-        });
-
-        if (!response.ok) {
-            console.error('API Error:', response.status);
-            tbody.innerHTML = `<tr><td colspan="6">خطأ في API: ${response.status}</td></tr>`;
-            return;
-        }
-
-        const students = await response.json();
-        tbody.innerHTML = '';
-
-        if (!Array.isArray(students) || students.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6">لا توجد طلاب مسجلين</td></tr>';
-            return;
-        }
-
-        students.forEach((student, index) => {
-            const tr = document.createElement('tr');
-
-            tr.innerHTML = `
-                <td>${index + 1}</td>
-                <td>${student.name || '-'}</td>
-                <td>${student.email || '-'}</td>
-                <td>${student.student_number || '-'}</td>
-                <td>${student.program_name || '-'}</td>
-                <td>${student.enrolled_at || '-'}</td>
-            `;
-
-            tbody.appendChild(tr);
-        });
-    } catch (error) {
-        console.error('Error:', error);
-        tbody.innerHTML = `<tr><td colspan="6">خطأ في التحميل: ${error.message}</td></tr>`;
-    }
-}
-        // تحميل النتائج
-        async function loadResults() {
             try {
-                const response = await fetch(API_URL + `/course/${courseId}/exam/results`, { credentials: 'include' });
-                
+                const response = await fetch(`${API_URL}/course/${courseId}/students`, {
+                    credentials: 'include'
+                });
+
                 if (!response.ok) {
-                    document.getElementById('results-body').innerHTML = '<tr><td colspan="6">لا يوجد امتحان أو نتائج</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">تعذر تحميل الطلاب</div></td></tr>';
                     return;
                 }
-                
+
+                const students = await response.json();
+                tbody.innerHTML = '';
+
+                if (!Array.isArray(students) || students.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">لا يوجد طلاب مسجلون</div></td></tr>';
+                    return;
+                }
+
+                students.forEach((student, index) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${student.name || '-'}</td>
+                        <td>${student.email || '-'}</td>
+                        <td>${student.student_number || '-'}</td>
+                        <td>${student.program_name || '-'}</td>
+                        <td>${student.enrolled_at || '-'}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">تعذر تحميل الطلاب</div></td></tr>';
+            }
+        }
+
+        /* تحميل نتائج الامتحانات */
+        async function loadResults() {
+            const tbody = document.getElementById('results-body');
+
+            try {
+                const response = await fetch(API_URL + `/course/${courseId}/exam/results`, {
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">لا يوجد امتحان أو نتائج</div></td></tr>';
+                    return;
+                }
+
                 const results = await response.json();
-                const tbody = document.getElementById('results-body');
                 tbody.innerHTML = '';
 
                 if (!results || results.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6">لا توجد نتائج بعد</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">لا توجد نتائج بعد</div></td></tr>';
                     return;
                 }
 
                 results.forEach((result, index) => {
                     const tr = document.createElement('tr');
-                    const percentageClass = result.percentage >= 90 ? 'score-high' : 
-                                          result.percentage >= 70 ? 'score-medium' : 'score-low';
-                    
+                    const percentage = Number(result.percentage ?? 0);
+                    const percentageClass = percentage >= 90 ? 'score-high' : percentage >= 70 ? 'score-medium' : 'score-low';
+
                     tr.innerHTML = `
                         <td>${index + 1}</td>
-                        <td>${result.student_name}</td>
-                        <td>${result.student_email}</td>
-                        <td>${result.score} / ${result.total_marks}</td>
-                        <td class="${percentageClass}">${result.percentage.toFixed(1)}%</td>
-                        <td>${result.submitted_at}</td>
+                        <td>${result.student_name || '-'}</td>
+                        <td>${result.student_email || '-'}</td>
+                        <td>${result.score ?? 0} / ${result.total_marks ?? 100}</td>
+                        <td class="${percentageClass}">${percentage.toFixed(1)}%</td>
+                        <td>${result.submitted_at || '-'}</td>
                     `;
                     tbody.appendChild(tr);
                 });
             } catch (error) {
-                console.error('Error:', error);
-                document.getElementById('results-body').innerHTML = '<tr><td colspan="6">خطأ في التحميل</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">تعذر تحميل النتائج</div></td></tr>';
             }
         }
 
-        // تحميل اسم المادة
+        /* تحميل اسم المادة */
         async function loadCourseName() {
             try {
-                const response = await fetch(API_URL + `/course/${courseId}`, { credentials: 'include' });
+                const response = await fetch(API_URL + `/course/${courseId}`, {
+                    credentials: 'include'
+                });
+
                 if (response.ok) {
                     const course = await response.json();
-                    document.getElementById('course-name').textContent = course.name;
+                    document.getElementById('course-name').textContent = course.name || '';
                 }
-            } catch (error) {
-                console.error('Error:', error);
-            }
+            } catch (error) {}
         }
 
+        /* تشغيل التحميل عند فتح الصفحة */
         loadCourseName();
         loadStudents();
         loadResults();

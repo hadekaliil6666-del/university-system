@@ -4,463 +4,742 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة الطالب - النظام الجامعي الإلكتروني</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="../css/style.css">
+
     <style>
+        /* ==============================
+           متغيرات التصميم الأساسية
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --card: rgba(255, 255, 255, 0.84);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+             background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        /* تخطيط اللوحة */
         .dashboard-layout {
             display: grid;
             grid-template-columns: 300px 1fr;
             gap: 20px;
             margin-top: 20px;
         }
-        @media (max-width: 768px) {
-            .dashboard-layout { grid-template-columns: 1fr; }
-        }
+
+        /* الشريط الجانبي */
         .sidebar {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 24px;
+            padding: 22px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
             height: fit-content;
             position: sticky;
             top: 20px;
         }
-        .sidebar h2 { color: #667eea; margin-bottom: 15px; font-size: 18px; }
+
+        .sidebar h2 {
+            color: var(--primary-dark);
+            margin: 0 0 18px;
+            font-size: 18px;
+        }
+
         .info-item {
             margin: 12px 0;
-            padding: 10px;
-            background: #f8f9fa;
-            border-radius: 5px;
+            padding: 12px;
+            background: rgba(255,255,255,0.72);
+            border-radius: 14px;
+            border: 1px solid rgba(229,231,235,0.8);
         }
+
         .info-item label {
-            font-weight: bold;
-            color: #667eea;
+            font-weight: 700;
+            color: var(--primary);
             display: block;
             margin-bottom: 5px;
             font-size: 13px;
         }
-        .info-item span { color: #333; font-size: 14px; }
+
+        .info-item span {
+            color: #1f2937;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* التبويبات */
         .tabs {
             display: flex;
             gap: 10px;
             margin-bottom: 20px;
             flex-wrap: wrap;
         }
+       
+
         .tab-btn {
-            padding: 12px 24px;
-            background: #f0f0f0;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: all 0.3s;
-        }
-        .tab-btn.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 10px 14px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: medium;
+            transition: 0.25s ease;
             color: white;
+                        border-color: rgba(79,70,229,0.28);
+    text-decoration: none;
+    white-space: nowrap;
+    border: none;
+
         }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
+        
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.22);
+    transform: translateY(-1px);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .main-content h2 {
+            margin-top: 0;
+            color: var(--text);
+            font-size: 22px;
+        }
+
+        /* شبكة البطاقات */
         .courses-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
             gap: 20px;
             margin-top: 20px;
         }
+
         .course-card {
-            background: white;
-            border-radius: 10px;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 22px;
             padding: 20px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
             position: relative;
         }
+
+        .course-card h3 {
+            margin: 10px 0 12px;
+            color: var(--text);
+        }
+
+        .course-card p {
+            margin: 8px 0;
+            color: #374151;
+            line-height: 1.7;
+        }
+
         .course-code {
-            background: #667eea;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             color: white;
-            padding: 5px 10px;
-            border-radius: 5px;
-            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 800;
             display: inline-block;
             margin-bottom: 10px;
-        }
-        .program {
-            background: #f0f0f0;
-            padding: 5px 10px;
-            border-radius: 5px;
             font-size: 13px;
         }
-        .btn-enroll, .btn-exam {
+
+        .program {
+            background: #eef2ff;
+            color: var(--primary-dark);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            display: inline-block;
+        }
+
+        /* الأزرار */
+        .btn-enroll, .btn-exam, .btn {
             width: 100%;
-            padding: 10px;
+            padding: 11px 14px;
             border: none;
-            border-radius: 5px;
+            border-radius: 14px;
             cursor: pointer;
-            font-weight: bold;
+            font-weight: 800;
             margin-top: 10px;
             color: white;
+            transition: 0.25s ease;
         }
-        .btn-enroll { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
-        .btn-exam { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+
+        .btn-enroll {
+            background: linear-gradient(#4f46e5);
+        }
+
+        .btn-exam {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+
+        .btn-enroll:hover, .btn-exam:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.02);
+        }
+
         .btn-exam.disabled,
         .btn-enroll.disabled {
-            background: #ccc;
+            background: #cbd5e1;
             cursor: not-allowed;
+            transform: none;
         }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #ef4444);
+            width: auto;
+            padding: 12px 28px;
+            border-radius: 14px;
+            color: white;
+            border: none;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 10px 22px rgba(220,38,38,0.18);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-1px);
+        }
+
+        /* شارة التقدير */
         .grade-badge {
             display: inline-block;
             padding: 8px 15px;
-            border-radius: 5px;
-            font-weight: bold;
+            border-radius: 999px;
+            font-weight: 800;
             margin-top: 10px;
         }
-        .grade-excellent { background: #d4edda; color: #155724; }
-        .grade-good { background: #fff3cd; color: #856404; }
-        .grade-fail { background: #f8d7da; color: #721c24; }
+
+        .grade-excellent {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .grade-good {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .grade-fail {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* حالة عدم وجود بيانات */
         .no-results {
             text-align: center;
             padding: 40px;
-            color: #999;
+            color: #6b7280;
             font-size: 18px;
+            background: rgba(255,255,255,0.72);
+            border-radius: 18px;
+            border: 1px dashed rgba(203,213,225,0.9);
+        }
+
+        /* الجداول */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: center;
+        }
+
+        thead tr {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        /* قسم الدفع */
+        .payment-box {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            margin-top: 20px;
+            backdrop-filter: blur(12px);
+        }
+
+        .payment-box img {
+            max-width: 250px;
+            width: 100%;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+        }
+
+        /* التجاوب */
+        @media (max-width: 768px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+
+            .courses-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                gap: 8px;
+            }
+
+            .tab-btn {
+                width: 100%;
+            }
         }
     </style>
 </head>
 <body>
-<div class="container">
-    <div class="header">
-        <h1>👨‍🎓 لوحة الطالب</h1>
-        <p>النظام الجامعي الإلكتروني</p>
-    </div>
-
-    <div class="dashboard-layout">
-        <div class="sidebar">
-            <h2>👤 معلوماتي</h2>
-            <div class="info-item"><label>الاسم:</label><span id="student-name">جاري التحميل...</span></div>
-            <div class="info-item"><label>البريد:</label><span id="student-email">جاري التحميل...</span></div>
-            <div class="info-item"><label>الرقم الجامعي:</label><span id="student-number">-</span></div>
-            <div class="info-item"><label>البرنامج:</label><span id="student-program">جاري التحميل...</span></div>
-            <div class="info-item"><label>الحالة:</label><span id="student-status">جاري التحميل...</span></div>
-        </div>
-
-        <div class="main-content">
-            <div class="tabs">
-                <button class="tab-btn active" onclick="showTab('courses', this)">📚 المواد المتاحة</button>
-                <button class="tab-btn" onclick="showTab('enrolled', this)">✅ مواد مسجل فيها</button>
-                <button class="tab-btn" onclick="showTab('grades', this)">امتحاناتي</button>
-                <button class="tab-btn" onclick="showTab('results', this)">🏆 النتائج</button>
-                <button class="tab-btn" onclick="showTab('payments', this)">💳 دفعاتي</button>
-            </div>
-
-            <div id="payments-tab" class="tab-content">
-                <h2>دفعاتي</h2>
-                <div id="payments-container" style="overflow-x:auto;">
-                    <p>جاري التحميل...</p>
-                </div>
-
-                <div style="margin-top:20px; background:white; padding:20px; border-radius:10px; box-shadow:0 3px 10px rgba(0,0,0,0.1);">
-                    <h3>باركود شام كاش</h3>
-                    <p>صوّر الباركود من الجوال ثم حوّل المبلغ الكلي إلى حساب شام كاش.</p>
-                    <img src="../images/shamcash-barcode.png" alt="Sham Cash Barcode" style="max-width:250px; width:100%; border:1px solid #ddd; border-radius:10px;">
-                </div>
-            </div>
-
-            <div id="courses-tab" class="tab-content active">
-                <h2>المواد المتاحة للتسجيل</h2>
-                <div id="available-courses" class="courses-grid"><p>جاري التحميل...</p></div>
-            </div>
-
-            <div id="enrolled-tab" class="tab-content">
-                <h2>المواد المسجل فيها</h2>
-                <div id="enrolled-courses" class="courses-grid"><p>جاري التحميل...</p></div>
-            </div>
-
-            <div id="grades-tab" class="tab-content">
-                <h2>درجات الامتحانات</h2>
-                <div id="grades-container" class="courses-grid"><p>جاري التحميل...</p></div>
-            </div>
-
-            <div id="results-tab" class="tab-content">
-                <h2>نتائج الامتحانات</h2>
-                <div id="results-container" style="overflow-x:auto;">
-                    <p>جاري التحميل...</p>
-                </div>
-            </div>
+    <header class="admin-header">
+    <div class="admin-header-left">
+        <a href="dashboard.html">  <img src="../img/logo.png" alt="Logo" class="admin-logo">  </a> 
+        
+        <div class="admin-title">
+           <h1>   النظام الجامعي الإلكتروني</h1>
+            <p>لوحة الإدارة</p>
         </div>
     </div>
 
-    <div style="margin-top: 30px; text-align: center;">
-        <button class="btn btn-danger" onclick="logout()">تسجيل خروج</button>
+    <nav class="admin-nav">
+        <button class="tab-btn active" onclick="showTab('courses', this)"> المواد المتاحة</button>
+                    <button class="tab-btn" onclick="showTab('enrolled', this)"> مواد مسجل فيها</button>
+                    <button class="tab-btn" onclick="showTab('grades', this)">امتحاناتي</button>
+                    <button class="tab-btn" onclick="showTab('results', this)"> النتائج</button>
+                    <button class="tab-btn" onclick="showTab('payments', this)"> دفعاتي</button>
+    </nav>
+
+    <button class="logout-btn" onclick="logout()">تسجيل الخروج</button>
+</header>
+<br><br><br>
+    <!-- الحاوية الرئيسية -->
+    <div class="container">
+        <!-- عنوان الصفحة -->
+        <div class="header">
+            <h1> لوحة الطالب</h1>
+            <p>النظام الجامعي الإلكتروني</p>
+        </div>
+
+        <!-- التخطيط العام للوحة -->
+        <div class="dashboard-layout">
+            <!-- الشريط الجانبي: بيانات الطالب -->
+            <div class="sidebar">
+                <h2>👤 معلوماتي</h2>
+                <div class="info-item"><label>الاسم:</label><span id="student-name">جاري التحميل...</span></div>
+                <div class="info-item"><label>البريد:</label><span id="student-email">جاري التحميل...</span></div>
+                <div class="info-item"><label>الرقم الجامعي:</label><span id="student-number">-</span></div>
+                <div class="info-item"><label>البرنامج:</label><span id="student-program">جاري التحميل...</span></div>
+            </div>
+
+            <!-- المحتوى الرئيسي -->
+            <div class="main-content">
+                <!-- أزرار التبويبات -->
+                
+
+                <!-- تبويب الدفعات -->
+                <div id="payments-tab" class="tab-content">
+                    <h2>دفعاتي</h2>
+                    <div id="payments-container" style="overflow-x:auto;">
+                        <p>جاري التحميل...</p>
+                    </div>
+
+                    <div class="payment-box">
+                        <h3>باركود شام كاش</h3>
+                        <p>صوّر الباركود من الجوال ثم حوّل المبلغ الكلي إلى حساب شام كاش.</p>
+                        <img src="../images/shamcash-barcode.png" alt="Sham Cash Barcode">
+                    </div>
+                </div>
+
+                <!-- تبويب المواد المتاحة -->
+                <div id="courses-tab" class="tab-content active">
+                    <h2>المواد المتاحة للتسجيل</h2>
+                    <div id="available-courses" class="courses-grid"><p>جاري التحميل...</p></div>
+                </div>
+
+                <!-- تبويب المواد المسجل فيها -->
+                <div id="enrolled-tab" class="tab-content">
+                    <h2>المواد المسجل فيها</h2>
+                    <div id="enrolled-courses" class="courses-grid"><p>جاري التحميل...</p></div>
+                </div>
+
+                <!-- تبويب الامتحانات -->
+                <div id="grades-tab" class="tab-content">
+                    <h2>درجات الامتحانات</h2>
+                    <div id="grades-container" class="courses-grid"><p>جاري التحميل...</p></div>
+                </div>
+
+                <!-- تبويب النتائج -->
+                <div id="results-tab" class="tab-content">
+                    <h2>نتائج الامتحانات</h2>
+                    <div id="results-container" style="overflow-x:auto;">
+                        <p>جاري التحميل...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
     </div>
-</div>
 
-<script>
-const API_BASE = 'http://127.0.0.1:5000';
-const API_URL = API_BASE + '/api';
+    <script>
+        /* عنوان الخادم وواجهة الـ API */
+        const API_BASE = 'http://127.0.0.1:5000';
+        const API_URL = API_BASE + '/api';
 
-fetch(API_URL + '/me', { credentials: 'include' })
-    .then(res => res.json())
-    .then(data => {
-        if (!data.user || data.user.role !== 'student') {
+        /* التأكد من تسجيل الدخول وأن المستخدم طالب */
+        fetch(API_URL + '/me', { credentials: 'include' })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.user || data.user.role !== 'student') {
+                    window.location.href = '../login.html';
+                } else {
+                    loadStudentInfo();
+                    loadAvailableCourses();
+                }
+            })
+            .catch(() => window.location.href = '../login.html');
+
+        /* تسجيل الخروج ومسح بيانات الجلسة */
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
             window.location.href = '../login.html';
-        } else {
-            loadStudentInfo();
+        }
+
+        /* تبديل التبويبات */
+        function showTab(tabName, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+
+            if (tabName === 'courses') loadAvailableCourses();
+            if (tabName === 'enrolled') loadEnrolledCourses();
+            if (tabName === 'grades') loadGrades();
+            if (tabName === 'results') loadResults();
+            if (tabName === 'payments') loadPayments();
+        }
+
+        /* تحميل نتائج الامتحانات */
+        async function loadResults() {
+            const response = await fetch(API_URL + '/student/exam-results', { credentials: 'include' });
+            const container = document.getElementById('results-container');
+
+            if (!response.ok) {
+                container.innerHTML = '<div class="no-results">خطأ في تحميل النتائج</div>';
+                return;
+            }
+
+            const results = await response.json();
+
+            if (!results.length) {
+                container.innerHTML = '<div class="no-results">لا توجد نتائج حتى الآن</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>اسم المادة</th>
+                            <th>اسم الامتحان</th>
+                            <th>العلامة</th>
+                            <th>الدرجة الكلية</th>
+                            <th>النسبة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${results.map(result => {
+                            const score = Number(result.score ?? 0);
+                            const total = Number(result.total_marks ?? 100);
+                            const percentage = total ? ((score / total) * 100) : 0;
+
+                            return `
+                                <tr>
+                                    <td>${result.course_name || ''}</td>
+                                    <td>${result.exam_title || ''}</td>
+                                    <td>${score}</td>
+                                    <td>${total}</td>
+                                    <td>${percentage.toFixed(1)}%</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        /* تحميل الدفعات */
+        async function loadPayments() {
+            const response = await fetch(API_URL + '/student/payments', { credentials: 'include' });
+            const container = document.getElementById('payments-container');
+
+            if (!response.ok) {
+                container.innerHTML = '<div class="no-results">خطأ في تحميل الدفعات</div>';
+                return;
+            }
+
+            const payments = await response.json();
+
+            if (!payments.length) {
+                container.innerHTML = '<div class="no-results">لا توجد دفعات حتى الآن</div>';
+                return;
+            }
+
+            container.innerHTML = payments.map(payment => `
+                <div class="course-card" style="margin-bottom:20px;">
+                    <div class="course-code">طلب #${payment.id}</div>
+                    <h3>حالة الطلب: ${payment.status === 'pending' ? 'بانتظار الدفع' : payment.status === 'approved' ? 'مقبول' : 'مرفوض'}</h3>
+
+                    <table style="margin-top:15px;">
+                        <thead>
+                            <tr>
+                                <th>المادة</th>
+                                <th>سعر المادة</th>
+                                <th>رسوم الامتحان</th>
+                                <th>الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${payment.items.map(item => `
+                                <tr>
+                                    <td>${item.course_name}</td>
+                                    <td>${item.course_price} ل.س</td>
+                                    <td>${item.exam_fee} ل.س</td>
+                                    <td>${item.line_total} ل.س</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+
+                    <p style="margin-top:15px; font-size:18px;"><strong>القيمة الكلية للفاتورة:</strong> ${payment.total_amount} ل.س</p>
+                </div>
+            `).join('');
+        }
+
+        /* تحميل بيانات الطالب في الشريط الجانبي */
+        async function loadStudentInfo() {
+            const response = await fetch(API_URL + '/student/profile', { credentials: 'include' });
+            if (!response.ok) return;
+
+            const profile = await response.json();
+
+            document.getElementById('student-name').textContent = profile.name || '-';
+            document.getElementById('student-email').textContent = profile.email || '-';
+            document.getElementById('student-number').textContent = profile.student_number || '-';
+
+            const programNames = {
+                '1': 'تقانة المعلومات (BAIT)',
+                '2': 'تقانية الاتصالات (BIT)'
+            };
+
+            document.getElementById('student-program').textContent =
+                profile.program_name || programNames[profile.program_id] || 'غير محدد';
+
+            document.getElementById('student-status').textContent =
+                profile.status === 'accepted' ? '✅ مقبول' : '⏳ قيد المراجعة';
+        }
+
+        /* تحميل المواد المتاحة للتسجيل */
+        async function loadAvailableCourses() {
+            const response = await fetch(API_URL + '/student/courses', { credentials: 'include' });
+            const container = document.getElementById('available-courses');
+
+            if (!response.ok) {
+                container.innerHTML = '<div class="no-results">لا توجد مواد متاحة</div>';
+                return;
+            }
+
+            const courses = await response.json();
+
+            if (!courses.length) {
+                container.innerHTML = '<div class="no-results">لا توجد مواد متاحة للتسجيل</div>';
+                return;
+            }
+
+            container.innerHTML = courses.map(course => `
+                <div class="course-card">
+                    <div class="course-code">${course.code}</div>
+                    <h3>${course.name}</h3>
+                    <p><strong>السعر:</strong> ${course.price || 0} ل.س</p>
+                    <p><strong>البرنامج:</strong> <span class="program">${course.program_name || 'غير محدد'}</span></p>
+                    <button class="btn-enroll" onclick="enrollCourse(${course.id}, this)"> تسجيل في المادة</button>
+                </div>
+            `).join('');
+        }
+
+        /* التسجيل في مادة */
+        async function enrollCourse(courseId, btn) {
+            if (btn.classList.contains('disabled')) return;
+
+            btn.classList.add('disabled');
+            btn.textContent = '⏳ جاري إنشاء الفاتورة...';
+
+            const response = await fetch(API_URL + '/student/enroll', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ course_id: courseId })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                alert('خطأ');
+                btn.classList.remove('disabled');
+                btn.textContent = '📝 تسجيل في المادة';
+                return;
+            }
+
+            alert('✅ ' + result.message);
             loadAvailableCourses();
-        }
-    })
-    .catch(() => window.location.href = '../login.html');
-
-async function logout() {
-    await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
-    window.location.href = '../login.html';
-}
-
-function showTab(tabName, btn) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(tabName + '-tab').classList.add('active');
-
-    if (tabName === 'courses') loadAvailableCourses();
-    if (tabName === 'enrolled') loadEnrolledCourses();
-    if (tabName === 'grades') loadGrades();
-    if (tabName === 'results') loadResults();
-    if (tabName === 'payments') loadPayments();
-}
-
-async function loadResults() {
-    const response = await fetch(API_URL + '/student/exam-results', { credentials: 'include' });
-    const container = document.getElementById('results-container');
-
-    if (!response.ok) {
-        container.innerHTML = '<div class="no-results">خطأ في تحميل النتائج</div>';
-        return;
-    }
-
-    const results = await response.json();
-
-    if (!results.length) {
-        container.innerHTML = '<div class="no-results">لا توجد نتائج حتى الآن</div>';
-        return;
-    }
-
-    container.innerHTML = `
-        <table style="width:100%; border-collapse: collapse; background:white; border-radius:10px; overflow:hidden;">
-            <thead>
-                <tr style="background:#667eea; color:white;">
-                    <th style="padding:12px; border:1px solid #ddd;">اسم المادة</th>
-                    <th style="padding:12px; border:1px solid #ddd;">اسم الامتحان</th>
-                    <th style="padding:12px; border:1px solid #ddd;">العلامة</th>
-                    <th style="padding:12px; border:1px solid #ddd;">الدرجة الكلية</th>
-                    <th style="padding:12px; border:1px solid #ddd;">النسبة</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${results.map(result => {
-                    const score = Number(result.score ?? 0);
-                    const total = Number(result.total_marks ?? 100);
-                    const percentage = total ? ((score / total) * 100) : 0;
-
-                    return `
-                        <tr>
-                            <td style="padding:12px; border:1px solid #ddd;">${result.course_name || ''}</td>
-                            <td style="padding:12px; border:1px solid #ddd;">${result.exam_title || ''}</td>
-                            <td style="padding:12px; border:1px solid #ddd;">${score}</td>
-                            <td style="padding:12px; border:1px solid #ddd;">${total}</td>
-                            <td style="padding:12px; border:1px solid #ddd;">${percentage.toFixed(1)}%</td>
-                        </tr>
-                    `;
-                }).join('')}
-            </tbody>
-        </table>
-    `;
-}
-
-async function loadPayments() {
-    const response = await fetch(API_URL + '/student/payments', { credentials: 'include' });
-    const container = document.getElementById('payments-container');
-
-    if (!response.ok) {
-        container.innerHTML = '<div class="no-results">خطأ في تحميل الدفعات</div>';
-        return;
-    }
-
-    const payments = await response.json();
-
-    if (!payments.length) {
-        container.innerHTML = '<div class="no-results">لا توجد دفعات حتى الآن</div>';
-        return;
-    }
-
-    container.innerHTML = payments.map(payment => `
-        <div class="course-card" style="margin-bottom:20px;">
-            <div class="course-code">طلب #${payment.id}</div>
-            <h3>حالة الطلب: ${payment.status === 'pending' ? 'بانتظار الدفع' : payment.status === 'approved' ? 'مقبول' : 'مرفوض'}</h3>
-
-            <table style="width:100%; border-collapse:collapse; margin-top:15px;">
-                <thead>
-                    <tr style="background:#667eea; color:white;">
-                        <th style="padding:10px; border:1px solid #ddd;">المادة</th>
-                        <th style="padding:10px; border:1px solid #ddd;">سعر المادة</th>
-                        <th style="padding:10px; border:1px solid #ddd;">رسوم الامتحان</th>
-                        <th style="padding:10px; border:1px solid #ddd;">الإجمالي</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${payment.items.map(item => `
-                        <tr>
-                            <td style="padding:10px; border:1px solid #ddd;">${item.course_name}</td>
-                            <td style="padding:10px; border:1px solid #ddd;">${item.course_price} ل.س</td>
-                            <td style="padding:10px; border:1px solid #ddd;">${item.exam_fee} ل.س</td>
-                            <td style="padding:10px; border:1px solid #ddd;">${item.line_total} ل.س</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-
-            <p style="margin-top:15px; font-size:18px;"><strong>القيمة الكلية للفاتورة:</strong> ${payment.total_amount} ل.س</p>
-        </div>
-    `).join('');
-}
-
-async function loadStudentInfo() {
-    const response = await fetch(API_URL + '/student/profile', { credentials: 'include' });
-    if (!response.ok) return;
-    const profile = await response.json();
-
-    document.getElementById('student-name').textContent = profile.name || '-';
-    document.getElementById('student-email').textContent = profile.email || '-';
-    document.getElementById('student-number').textContent = profile.student_number || '-';
-    const programNames = {'1': 'تقانة المعلومات (BAIT)', '2': 'تقانية الاتصالات (BIT)'};
-    document.getElementById('student-program').textContent = profile.program_name || programNames[profile.program_id] || 'غير محدد';
-    document.getElementById('student-status').textContent = profile.status === 'accepted' ? '✅ مقبول' : '⏳ قيد المراجعة';
-}
-
-async function loadAvailableCourses() {
-    const response = await fetch(API_URL + '/student/courses', { credentials: 'include' });
-    const container = document.getElementById('available-courses');
-
-    if (!response.ok) {
-        container.innerHTML = '<div class="no-results">لا توجد مواد متاحة</div>';
-        return;
-    }
-
-    const courses = await response.json();
-
-    if (!courses.length) {
-        container.innerHTML = '<div class="no-results">لا توجد مواد متاحة للتسجيل</div>';
-        return;
-    }
-
-    container.innerHTML = courses.map(course => `
-        <div class="course-card">
-            <div class="course-code">${course.code}</div>
-            <h3>${course.name}</h3>
-            <p><strong>السعر:</strong> ${course.price || 0} ل.س</p>
-            <p><strong>البرنامج:</strong> <span class="program">${course.program_name || 'غير محدد'}</span></p>
-            <button class="btn-enroll" onclick="enrollCourse(${course.id}, this)">📝 تسجيل في المادة</button>
-        </div>
-    `).join('');
-}
-
-async function enrollCourse(courseId, btn) {
-    if (btn.classList.contains('disabled')) return;
-    btn.classList.add('disabled');
-    btn.textContent = '⏳ جاري إنشاء الفاتورة...';
-
-    const response = await fetch(API_URL + '/student/enroll', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ course_id: courseId })
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        alert(result.error || 'خطأ');
-        btn.classList.remove('disabled');
-        btn.textContent = '📝 تسجيل في المادة';
-        return;
-    }
-
-    alert('✅ ' + result.message);
-    loadAvailableCourses();
-    loadEnrolledCourses();
-    loadPayments();
-}
-
-async function loadEnrolledCourses() {
-    const response = await fetch(API_URL + '/student/enrollments', { credentials: 'include' });
-    const container = document.getElementById('enrolled-courses');
-
-    if (!response.ok) {
-        container.innerHTML = '<div class="no-results">خطأ في التحميل</div>';
-        return;
-    }
-
-    const enrollments = await response.json();
-
-    if (!enrollments.length) {
-        container.innerHTML = '<div class="no-results">لم تسجل في أي مادة بعد</div>';
-        return;
-    }
-
-    container.innerHTML = enrollments.map(enrollment => `
-        <div class="course-card">
-            <div class="course-code">${enrollment.code}</div>
-            <h3>${enrollment.course_name}</h3>
-            <p><strong>تاريخ التسجيل:</strong> ${new Date(enrollment.enrolled_at).toLocaleDateString('ar-EG')}</p>
-            ${enrollment.exam_score !== null && enrollment.exam_score !== undefined ? `<p><strong>الدرجة:</strong> ${enrollment.exam_score}</p>` : ''}
-        </div>
-    `).join('');
-}
-
-
-async function loadGrades() {
-    const response = await fetch(API_URL + '/student/enrollments', { credentials: 'include' });
-    const container = document.getElementById('grades-container');
-
-    if (!response.ok) {
-        container.innerHTML = '<div class="no-results">خطأ في التحميل</div>';
-        return;
-    }
-
-    const enrollments = await response.json();
-
-    if (!enrollments.length) {
-        container.innerHTML = '<div class="no-results">لم تسجل في أي مادة بعد</div>';
-        return;
-    }
-
-    container.innerHTML = enrollments.map(enrollment => {
-        let gradeBadge = '';
-        let examButton = '';
-
-        if (enrollment.exam_score !== null && enrollment.exam_score !== undefined) {
-            const score = Number(enrollment.exam_score);
-            let badgeClass = 'grade-good';
-            if (score >= 90) badgeClass = 'grade-excellent';
-            else if (score < 70) badgeClass = 'grade-fail';
-
-            gradeBadge = `<span class="grade-badge ${badgeClass}">النتيجة: ${score}%</span>`;
-            examButton = `<button class="btn-exam disabled" disabled>✅ قدّمت الامتحان سابقًا</button>`;
-        } else if (enrollment.already_submitted == 1) {
-            examButton = `<button class="btn-exam disabled" disabled>✅ قدّمت الامتحان سابقًا</button>`;
-        } else if (enrollment.has_exam == 1) {
-            examButton = `<button class="btn-exam" onclick="location.href='take-exam.html?course_id=${enrollment.course_id}'">📝 أداء الامتحان</button>`;
+            loadEnrolledCourses();
+            loadPayments();
         }
 
-        return `
-            <div class="course-card">
-                <div class="course-code">${enrollment.code}</div>
-                <h3>${enrollment.course_name}</h3>
-                <p><strong>تاريخ التسجيل:</strong> ${new Date(enrollment.enrolled_at).toLocaleDateString('ar-EG')}</p>
-                ${gradeBadge}
-                ${examButton}
-            </div>
-        `;
-    }).join('');
-}
+        /* تحميل المواد المسجل فيها الطالب */
+        async function loadEnrolledCourses() {
+            const response = await fetch(API_URL + '/student/enrollments', { credentials: 'include' });
+            const container = document.getElementById('enrolled-courses');
 
-loadAvailableCourses();
-</script>
+            if (!response.ok) {
+                container.innerHTML = '<div class="no-results">خطأ في التحميل</div>';
+                return;
+            }
+
+            const enrollments = await response.json();
+
+            if (!enrollments.length) {
+                container.innerHTML = '<div class="no-results">لم تسجل في أي مادة بعد</div>';
+                return;
+            }
+
+            container.innerHTML = enrollments.map(enrollment => `
+                <div class="course-card">
+                    <div class="course-code">${enrollment.code}</div>
+                    <h3>${enrollment.course_name}</h3>
+                    <p><strong>تاريخ التسجيل:</strong> ${new Date(enrollment.enrolled_at).toLocaleDateString('ar-EG')}</p>
+                    ${enrollment.exam_score !== null && enrollment.exam_score !== undefined ? `<p><strong>الدرجة:</strong> ${enrollment.exam_score}</p>` : ''}
+                </div>
+            `).join('');
+        }
+
+        /* تحميل التقديرات والدرجات */
+        async function loadGrades() {
+            const response = await fetch(API_URL + '/student/enrollments', { credentials: 'include' });
+            const container = document.getElementById('grades-container');
+
+            if (!response.ok) {
+                container.innerHTML = '<div class="no-results">خطأ في التحميل</div>';
+                return;
+            }
+
+            const enrollments = await response.json();
+
+            if (!enrollments.length) {
+                container.innerHTML = '<div class="no-results">لم تسجل في أي مادة بعد</div>';
+                return;
+            }
+
+            container.innerHTML = enrollments.map(enrollment => {
+                let gradeBadge = '';
+                let examButton = '';
+
+                if (enrollment.exam_score !== null && enrollment.exam_score !== undefined) {
+                    const score = Number(enrollment.exam_score);
+                    let badgeClass = 'grade-good';
+                    if (score >= 90) badgeClass = 'grade-excellent';
+                    else if (score < 70) badgeClass = 'grade-fail';
+
+                    gradeBadge = `<span class="grade-badge ${badgeClass}">النتيجة: ${score}%</span>`;
+                    examButton = `<button class="btn-exam disabled" disabled>✅ قدّمت الامتحان سابقًا</button>`;
+                } else if (enrollment.already_submitted == 1) {
+                    examButton = `<button class="btn-exam disabled" disabled>✅ قدّمت الامتحان سابقًا</button>`;
+                } else if (enrollment.has_exam == 1) {
+                    examButton = `<button class="btn-exam" onclick="location.href='take-exam.html?course_id=${enrollment.course_id}'"> أداء الامتحان</button>`;
+                }
+
+                return `
+                    <div class="course-card">
+                        <div class="course-code">${enrollment.code}</div>
+                        <h3>${enrollment.course_name}</h3>
+                        <p><strong>تاريخ التسجيل:</strong> ${new Date(enrollment.enrolled_at).toLocaleDateString('ar-EG')}</p>
+                        ${gradeBadge}
+                        ${examButton}
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
 </body>
 </html>

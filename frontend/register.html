@@ -4,95 +4,364 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إنشاء حساب طالب - النظام الجامعي الإلكتروني</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        /* ==============================
+           متغيرات الألوان والتنسيق العام
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #16a34a;
+            --error: #dc2626;
+            --card: rgba(255, 255, 255, 0.82);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        /* ضبط الحسابات الخاصة بالأبعاد */
+        * {
+            box-sizing: border-box;
+        }
+
+        /* خلفية الصفحة والتمركز */
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+            background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        /* الحاوية الرئيسية */
+        .container {
+            width: 100%;
+            max-width: 460px;
+        }
+
+        /* نسخة أصغر لبعض الصفحات */
+        .container.small {
+            max-width: 420px;
+        }
+
+        /* رأس الصفحة */
+        .header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        /* بطاقة النموذج */
+        .form {
+            position: relative;
+            overflow: hidden;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            padding: 32px;
+        }
+
+        /* طبقة بصرية خفيفة */
+        .form::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0));
+            pointer-events: none;
+        }
+
+        .form h2 {
+            position: relative;
+            margin: 0 0 24px;
+            text-align: center;
+            font-size: 24px;
+            color: var(--text);
+        }
+
+        /* مجموعة الحقول */
+        .form-group {
+            margin-bottom: 18px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #fff;
+            font-size: 15px;
+            color: var(--text);
+            outline: none;
+            transition: 0.25s ease;
+        }
+
+        .form-group input::placeholder {
+            color: #9ca3af;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+        }
+
+        /* زر الإرسال */
+        .btn {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.25s ease;
+        }
+        .btn-success{
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.25);
+        }
+
+
+
+        .btn-success:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.03);
+        }
+
+        .btn-success:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* رسائل الخطأ والنجاح */
+        .error, .success {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .error {
+            color: #991b1b;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+        }
+
+        .success {
+            color: #065f46;
+            background: #d1fae5;
+            border: 1px solid #a7f3d0;
+        }
+
+        /* روابط أسفل النموذج */
+        .footer-links {
+            position: relative;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .footer-links a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 800;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+
+        /* تحسين العرض على الشاشات الصغيرة */
+        @media (max-width: 480px) {
+            .form {
+                padding: 22px;
+                border-radius: 20px;
+            }
+
+            .header h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
 </head>
 <body>
+    <!-- الحاوية الرئيسية -->
     <div class="container small">
+        <!-- رأس الصفحة -->
         <div class="header">
-            <h1>🎓 النظام الجامعي الإلكتروني</h1>
+            <h1> النظام الجامعي الإلكتروني</h1>
             <p>الجامعة الافتراضية</p>
         </div>
 
+        <!-- بطاقة إنشاء الحساب -->
         <div class="form">
             <h2>إنشاء حساب طالب جديد</h2>
+
+            <!-- نموذج إنشاء الحساب -->
             <form id="register-form">
+                <!-- اسم الطالب -->
                 <div class="form-group">
-                    <label>الاسم الكامل:</label>
+                    <label for="register-name">الاسم الكامل:</label>
                     <input type="text" id="register-name" required placeholder="الاسم الثلاثي">
                 </div>
-                
+
+                <!-- البريد الإلكتروني -->
                 <div class="form-group">
-                    <label>البريد الإلكتروني:</label>
+                    <label for="register-email">البريد الإلكتروني:</label>
                     <input type="email" id="register-email" required placeholder="example@university.com">
                 </div>
-                
+
+                <!-- كلمة المرور -->
                 <div class="form-group">
-                    <label>كلمة المرور:</label>
+                    <label for="register-password">كلمة المرور:</label>
                     <input type="password" id="register-password" required placeholder="********">
                 </div>
-                
+
+                <!-- تأكيد كلمة المرور -->
                 <div class="form-group">
-                    <label>تأكيد كلمة المرور:</label>
+                    <label for="register-confirm">تأكيد كلمة المرور:</label>
                     <input type="password" id="register-confirm" required placeholder="********">
                 </div>
+
+                <!-- زر إنشاء الحساب -->
+                <button type="submit" class="btn btn-success" id="btn-primary">إنشاء حساب</button>
                 
-                <button type="submit" class="btn btn-success">إنشاء حساب</button>
-                <div id="register-error" class="error"></div>
+
+                <!-- رسائل الحالة -->
+                <div id="register-message" class="error"></div>
             </form>
-            
-            <div style="margin-top: 20px; text-align: center;">
+
+            <!-- رابط العودة إلى تسجيل الدخول -->
+            <div class="footer-links">
                 <p>لديك حساب بالفعل؟ <a href="login.html">تسجيل الدخول</a></p>
             </div>
         </div>
     </div>
 
     <script>
+        /* عنوان الخادم وواجهة الـ API */
         const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
 
-        document.getElementById('register-form').addEventListener('submit', async (e) => {
+        /* عناصر الصفحة */
+        const form = document.getElementById('register-form');
+        const messageDiv = document.getElementById('register-message');
+        const registerBtn = document.getElementById('register-btn');
+
+        /* عرض رسالة خطأ */
+        function showError(message) {
+            messageDiv.className = 'error';
+            messageDiv.textContent = message;
+            messageDiv.style.display = 'block';
+        }
+
+        /* عرض رسالة نجاح */
+        function showSuccess(message) {
+            messageDiv.className = 'success';
+            messageDiv.textContent = message;
+            messageDiv.style.display = 'block';
+        }
+
+        /* إخفاء الرسائل السابقة */
+        function hideMessage() {
+            messageDiv.style.display = 'none';
+            messageDiv.textContent = '';
+        }
+
+        /* تنفيذ عملية إنشاء الحساب */
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const errorDiv = document.getElementById('register-error');
-            errorDiv.textContent = 'جاري المعالجة...';
-            
-            const name = document.getElementById('register-name').value;
-            const email = document.getElementById('register-email').value;
+            hideMessage();
+
+            /* قراءة البيانات من الحقول */
+            const name = document.getElementById('register-name').value.trim();
+            const email = document.getElementById('register-email').value.trim();
             const password = document.getElementById('register-password').value;
             const confirm = document.getElementById('register-confirm').value;
-            
+
+            /* التحقق من تطابق كلمة المرور */
             if (password !== confirm) {
-                errorDiv.textContent = 'كلمات المرور غير متطابقة';
+                showError('كلمات المرور غير متطابقة');
                 return;
             }
-            
+
+            registerBtn.disabled = true;
+            registerBtn.textContent = 'جارٍ الإنشاء...';
+
             try {
+                /* إرسال بيانات التسجيل إلى الخادم */
                 const response = await fetch(API_URL + '/register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        name: name, 
-                        email: email, 
-                        password: password, 
-                        role: 'student' 
+                    body: JSON.stringify({
+                        name: name,
+                        email: email,
+                        password: password,
+                        role: 'student'
                     })
                 });
-                
+
+                /* قراءة الرد من الخادم */
                 const data = await response.json();
-                
+
                 if (response.ok) {
-                    errorDiv.className = 'success';
-                    errorDiv.textContent = '✅ تم إنشاء الحساب بنجاح! جاري التحويل لتسجيل الدخول...';
-                    
+                    showSuccess('✅ تم إنشاء الحساب بنجاح! جاري التحويل إلى تسجيل الدخول...');
                     setTimeout(() => {
                         window.location.href = 'login.html';
                     }, 1500);
                 } else {
-                    errorDiv.className = 'error';
-                    errorDiv.textContent = data.error || 'خطأ في إنشاء الحساب';
+                    showError('خطأ في إنشاء الحساب');
                 }
             } catch (error) {
-                errorDiv.className = 'error';
-                errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
+                /* رسالة عامة بدون تفاصيل تقنية */
+                showError('تعذر الاتصال بالخادم');
+            } finally {
+                registerBtn.disabled = false;
+                registerBtn.textContent = 'إنشاء حساب';
             }
         });
     </script>

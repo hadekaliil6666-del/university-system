@@ -3,92 +3,228 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>أداء الامتحان - النظام الجامعي</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="../css/style.css">
+
     <style>
+        /* ==============================
+           متغيرات الألوان الأساسية
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --card: rgba(255, 255, 255, 0.84);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+             background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        /* بطاقة السؤال */
         .question-card {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 22px;
+            padding: 22px;
             margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
         }
+
+        .question-card h3,
+        .question-card h4 {
+            margin-top: 0;
+            color: var(--text);
+        }
+
+        .question-card p {
+            color: #374151;
+            line-height: 1.8;
+        }
+
+        .question-card span {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        /* الأزرار */
         .btn {
-            padding: 10px 20px;
+            padding: 12px 22px;
             border: none;
-            border-radius: 5px;
+            border-radius: 14px;
             cursor: pointer;
-            margin: 5px;
+            font-weight: 800;
+            transition: 0.25s ease;
         }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
         .btn-success {
-            background: #28a745;
+            background: linear-gradient(135deg, var(--success), #059669);
             color: white;
+            box-shadow: 0 12px 24px rgba(22, 163, 74, 0.18);
         }
+
         .btn-primary {
-            background: #667eea;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             color: white;
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.18);
         }
+
         .result-card {
-            background: #d4edda;
-            border: 2px solid #28a745;
-            border-radius: 8px;
+            background: #d1fae5;
+            border: 2px solid var(--success);
+            border-radius: 20px;
             padding: 30px;
             text-align: center;
             margin: 20px 0;
         }
+
         .result-score {
             font-size: 48px;
-            color: #28a745;
-            font-weight: bold;
+            color: var(--success);
+            font-weight: 800;
+            margin: 10px 0;
         }
+
         .option-item {
             display: block;
-            margin: 8px 0;
+            margin: 10px 0;
+            padding: 10px 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.8);
         }
+
+        .option-item input {
+            margin-left: 8px;
+        }
+
         .timer-box {
-            margin-top: 10px;
-            padding: 10px;
-            background: #f8f9fa;
-            border-radius: 6px;
+            margin-top: 14px;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-radius: 14px;
             display: inline-block;
-            font-weight: bold;
+            font-weight: 800;
+            border: 1px solid #e5e7eb;
         }
+
         .no-results {
             text-align: center;
             padding: 40px;
-            color: #666;
+            color: #6b7280;
             font-size: 20px;
+            background: rgba(255,255,255,0.72);
+            border-radius: 18px;
+            border: 1px dashed rgba(203,213,225,0.9);
+        }
+
+        #exam-container {
+            margin-bottom: 20px;
+        }
+
+        #result-container {
+            display: none;
+        }
+
+        @media (max-width: 640px) {
+            .header h1 {
+                font-size: 26px;
+            }
+
+            .question-card {
+                padding: 18px;
+            }
+
+            .result-score {
+                font-size: 38px;
+            }
         }
     </style>
 </head>
 <body>
+    <!-- الحاوية الرئيسية -->
     <div class="container">
+        <!-- عنوان الصفحة -->
         <div class="header">
             <h1>📝 أداء الامتحان</h1>
         </div>
 
+        <!-- محتوى الامتحان -->
         <div id="exam-container">
             <p>جاري التحميل...</p>
         </div>
 
-        <div id="result-container" style="display: none;">
+        <!-- نتيجة التسليم -->
+        <div id="result-container">
             <div class="result-card">
                 <h2>🎉 تم تسليم الامتحان بنجاح</h2>
                 <div class="result-score" id="score-display"></div>
                 <p id="percentage-display"></p>
             </div>
-            <button class="btn btn-success" onclick="location.href='../student/dashboard.html'">العودة للرئيسية</button>
+
+            <button class="btn btn-success" onclick="location.href='../student/dashboard.html'">
+                العودة للرئيسية
+            </button>
         </div>
 
+        <!-- معرّف الامتحان -->
         <input type="hidden" id="exam-id">
     </div>
 
     <script>
+        /* عنوان الخادم وواجهة الـ API */
         const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
         const courseId = new URLSearchParams(window.location.search).get('course_id');
 
+        /* متغيرات الامتحان والتتبع */
         let examTimer = null;
         let timeLeft = 0;
         let isSubmitting = false;
@@ -99,6 +235,7 @@
         let proctoringSessionId = null;
         let proctoringStarted = false;
 
+        /* إحصائيات المراقبة */
         let proctoringStats = {
             copy_count: 0,
             paste_count: 0,
@@ -109,12 +246,15 @@
             warning_level: 0
         };
 
+        /* تحويل الخيارات إلى مصفوفة */
         function parseOptions(rawOptions) {
             if (!rawOptions) return [];
             if (Array.isArray(rawOptions)) return rawOptions;
+
             if (typeof rawOptions === 'string') {
                 const text = rawOptions.trim();
                 if (!text) return [];
+
                 if (text.startsWith('[')) {
                     try {
                         const parsed = JSON.parse(text);
@@ -123,24 +263,30 @@
                         return [];
                     }
                 }
+
                 return text.split(',').map(x => x.trim()).filter(Boolean);
             }
+
             if (typeof rawOptions === 'object') {
                 return Object.values(rawOptions).map(x => String(x));
             }
+
             return [];
         }
 
+        /* تنسيق الوقت */
         function formatTime(seconds) {
             const m = Math.floor(seconds / 60);
             const s = seconds % 60;
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
+        /* الوقت الحالي بالمللي ثانية */
         function nowMs() {
             return Date.now();
         }
 
+        /* تحديث مستوى التحذير */
         function updateWarningLevel() {
             const total =
                 proctoringStats.copy_count +
@@ -156,8 +302,10 @@
             else proctoringStats.warning_level = 0;
         }
 
+        /* إنشاء جلسة مراقبة للامتحان */
         async function createProctoringSession(examId) {
             if (proctoringStarted) return;
+
             try {
                 const response = await fetch(API_URL + '/exam/proctoring/start', {
                     method: 'POST',
@@ -174,6 +322,7 @@
             } catch (e) {}
         }
 
+        /* تسجيل أحداث المراقبة */
         async function logProctoringEvent(eventType, extraData = {}) {
             if (!proctoringSessionId) return;
 
@@ -193,6 +342,7 @@
             } catch (e) {}
         }
 
+        /* تشغيل المؤقت */
         function startExamTimer(minutes) {
             timeLeft = (parseInt(minutes) || 60) * 60;
             const timerEl = document.getElementById('exam-timer');
@@ -212,6 +362,7 @@
             }, 1000);
         }
 
+        /* ربط أحداث المراقبة */
         function attachProctoringListeners() {
             document.addEventListener('copy', async () => {
                 proctoringStats.copy_count++;
@@ -260,6 +411,7 @@
             });
         }
 
+        /* طلب ملء الشاشة */
         function enterFullscreen() {
             const el = document.documentElement;
             if (el.requestFullscreen) {
@@ -267,6 +419,7 @@
             }
         }
 
+        /* جمع الإجابات */
         function collectAnswers() {
             const answers = [];
             document.querySelectorAll('.question-id').forEach(input => {
@@ -282,6 +435,7 @@
             return answers;
         }
 
+        /* إنهاء أزمنة الأسئلة */
         function finalizeQuestionTimes() {
             const qids = Array.from(document.querySelectorAll('.question-id')).map(el => parseInt(el.value));
             if (qids.length > 0 && currentQuestionStartTime) {
@@ -290,6 +444,7 @@
             }
         }
 
+        /* تحميل الامتحان */
         async function loadExam() {
             try {
                 if (!courseId) {
@@ -389,7 +544,10 @@
                             }
                             currentQuestionStartTime = nowMs();
                             lastAnsweredQuestionId = q.id;
-                            logProctoringEvent('answer_selected', { question_id: q.id, event_value: String(elapsed) });
+                            logProctoringEvent('answer_selected', {
+                                question_id: q.id,
+                                event_value: String(elapsed)
+                            });
                         });
                     });
 
@@ -403,11 +561,11 @@
                 container.appendChild(submitBtn);
 
             } catch (error) {
-                console.error('Error:', error);
                 document.getElementById('exam-container').innerHTML = '<div class="no-results">خطأ في تحميل الامتحان</div>';
             }
         }
 
+        /* تسليم الامتحان */
         async function submitExam(isAuto = false) {
             if (isSubmitting) return;
             isSubmitting = true;
@@ -463,12 +621,12 @@
                 }, 2500);
 
             } catch (error) {
-                console.error('Error:', error);
-                alert('خطأ في تسليم الامتحان: ' + error.message);
+                alert('خطأ في تسليم الامتحان');
                 isSubmitting = false;
             }
         }
 
+        /* بدء التحميل */
         loadExam();
     </script>
 </body>

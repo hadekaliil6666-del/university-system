@@ -4,61 +4,233 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>وضع الاختبار - النظام الجامعي</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="../css/style.css">
+
     <style>
-        .question-card {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        /* ==============================
+           متغيرات الألوان الأساسية
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --info: #0ea5e9;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --card: rgba(255, 255, 255, 0.84);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
         }
-        .option-input { margin: 10px; }
-        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
-        .btn-primary { background: #667eea; color: white; }
-        .btn-success { background: #28a745; color: white; }
-        .btn-danger { background: #dc3545; color: white; }
-        .btn-info { background: #17a2b8; color: white; }
-        .option-row { margin: 10px 0; }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+             background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        .question-card {
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 22px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+        }
+
+        .question-card h3,
+        .question-card h4 {
+            margin-top: 0;
+            color: var(--text);
+        }
+
+        .question-card textarea,
+        .question-card input[type="text"],
+        .question-card input[type="number"],
+        .question-card select {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            outline: none;
+            transition: 0.25s ease;
+            background: #fff;
+            font-family: inherit;
+        }
+
+        .question-card textarea:focus,
+        .question-card input:focus,
+        .question-card select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79,70,229,0.12);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: 800;
+            transition: 0.25s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 12px 24px rgba(79,70,229,0.18);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            box-shadow: 0 12px 24px rgba(22,163,74,0.18);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #ef4444);
+            color: white;
+            box-shadow: 0 12px 24px rgba(220,38,38,0.18);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, var(--info), #0284c7);
+            color: white;
+            box-shadow: 0 12px 24px rgba(14,165,233,0.18);
+        }
+
+        .option-row {
+            margin: 10px 0;
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.82);
+        }
+
         .summary-box {
             background: #f8f9fa;
-            border-radius: 8px;
-            padding: 12px 15px;
-            margin-top: 10px;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-top: 14px;
             border: 1px solid #ddd;
         }
+
         .warning-text {
-            color: #dc3545;
+            color: var(--danger);
             font-weight: bold;
             margin-top: 8px;
         }
+
         .timer-box {
-            background: #fff3cd;
-            border: 1px solid #ffeeba;
-            color: #856404;
-            border-radius: 8px;
-            padding: 12px 15px;
-            margin-top: 10px;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            color: #9a3412;
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-top: 14px;
             font-weight: bold;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .field-box {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field-box label {
+            font-weight: 800;
+            color: #374151;
+        }
+
+        #questions-container {
+            margin-top: 22px;
+        }
+
+        @media (max-width: 768px) {
+            .meta-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .btn {
+                width: 100%;
+                margin: 6px 0;
+            }
         }
     </style>
 </head>
 <body>
+    <!-- الحاوية الرئيسية -->
     <div class="container">
+        <!-- عنوان الصفحة -->
         <div class="header">
             <h1>📝 وضع الاختبار</h1>
         </div>
 
+        <!-- بطاقة معلومات الامتحان -->
         <div class="question-card">
             <h3>معلومات الامتحان</h3>
-            <input type="text" id="exam-title" placeholder="عنوان الامتحان" style="width: 100%; padding: 10px; margin: 10px 0;">
-            <label>المدة (دقيقة):
-                <input type="number" id="exam-duration" value="60" min="1" style="width: 100px; padding: 5px;">
-            </label>
-            <br><br>
-            <label>الدرجة الكلية:
-                <input type="number" id="exam-total-marks" value="100" min="1" style="width: 100px; padding: 5px;">
-            </label>
+
+            <div class="meta-grid">
+                <div class="field-box">
+                    <label for="exam-title">عنوان الامتحان</label>
+                    <input type="text" id="exam-title" placeholder="عنوان الامتحان" style="width: 100%;">
+                </div>
+
+                <div class="field-box">
+                    <label for="exam-duration">المدة (دقيقة)</label>
+                    <input type="number" id="exam-duration" value="60" min="1" style="width: 100%;">
+                </div>
+
+                <div class="field-box">
+                    <label for="exam-total-marks">الدرجة الكلية</label>
+                    <input type="number" id="exam-total-marks" value="100" min="1" style="width: 100%;">
+                </div>
+            </div>
 
             <div class="summary-box">
                 <div id="marks-summary">مجموع درجات الأسئلة: 0 / 0</div>
@@ -70,62 +242,71 @@
             </div>
         </div>
 
+        <!-- حاوية الأسئلة -->
         <div id="questions-container"></div>
 
+        <!-- أزرار التحكم -->
         <button class="btn btn-primary" onclick="addQuestion()">+ إضافة سؤال</button>
-<button class="btn btn-success" onclick="saveExam()">💾 حفظ الامتحان</button>
-<button class="btn btn-info" onclick="publishExam()">🚀 نشر الامتحان</button>
-<button class="btn btn-danger" onclick="deleteExam()">🗑️ حذف الامتحان</button>
-<button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة</button>
+        <button class="btn btn-success" onclick="saveExam()">💾 حفظ الامتحان</button>
+        <button class="btn btn-info" onclick="publishExam()">🚀 نشر الامتحان</button>
+        <button class="btn btn-danger" onclick="deleteExam()">🗑️ حذف الامتحان</button>
+        <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة</button>
+
+        <!-- معرّف المادة -->
         <input type="hidden" id="course-id">
     </div>
 
     <script>
+        /* عنوان الخادم وواجهة الـ API */
         const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
         const courseId = new URLSearchParams(window.location.search).get('course_id');
         document.getElementById('course-id').value = courseId;
 
+        /* قائمة الأسئلة الحالية */
         let questions = [];
         let currentExamId = null;
 
+        /* حذف الامتحان الحالي */
         async function deleteExam() {
-    if (!currentExamId) {
-        alert('لا يوجد امتحان محفوظ لحذفه');
-        return;
-    }
+            if (!currentExamId) {
+                alert('لا يوجد امتحان محفوظ لحذفه');
+                return;
+            }
 
-    const ok = confirm('هل أنت متأكد من حذف الامتحان؟ سيتم حذف الأسئلة والنتائج المرتبطة به أيضًا');
-    if (!ok) return;
+            const ok = confirm('هل أنت متأكد من حذف الامتحان؟ سيتم حذف الأسئلة والنتائج المرتبطة به أيضًا');
+            if (!ok) return;
 
-    try {
-        const { response, data } = await apiFetchJson(API_URL + `/teacher/exam/${currentExamId}`, {
-            method: 'DELETE',
-            credentials: 'include'
-        });
+            try {
+                const { response, data } = await apiFetchJson(API_URL + `/teacher/exam/${currentExamId}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
 
-        if (!response.ok) {
-            alert(data.error || 'حدث خطأ أثناء حذف الامتحان');
-            return;
+                if (!response.ok) {
+                    alert(data.error || 'حدث خطأ أثناء حذف الامتحان');
+                    return;
+                }
+
+                alert(data.message || 'تم حذف الامتحان بنجاح');
+                currentExamId = null;
+                questions = [];
+                document.getElementById('exam-title').value = '';
+                document.getElementById('exam-duration').value = 60;
+                document.getElementById('exam-total-marks').value = 100;
+                renderQuestions();
+                updateSummaries();
+            } catch (error) {
+                alert('خطأ أثناء حذف الامتحان');
+            }
         }
 
-        alert(data.message || 'تم حذف الامتحان بنجاح');
-        currentExamId = null;
-        questions = [];
-        document.getElementById('exam-title').value = '';
-        document.getElementById('exam-duration').value = 60;
-        document.getElementById('exam-total-marks').value = 100;
-        renderQuestions();
-        updateSummaries();
-    } catch (error) {
-        console.error('Error:', error);
-        alert('خطأ أثناء حذف الامتحان: ' + error.message);
-    }
-}
+        /* حساب مجموع درجات الأسئلة */
         function calculateQuestionsMarks() {
             return questions.reduce((sum, q) => sum + (parseInt(q.marks) || 0), 0);
         }
 
+        /* تحديث الملخصات */
         function updateSummaries() {
             const totalQuestionsMarks = calculateQuestionsMarks();
             const totalExamMarks = parseInt(document.getElementById('exam-total-marks').value) || 0;
@@ -148,6 +329,7 @@
                 `${duration || 60} دقيقة`;
         }
 
+        /* إضافة سؤال جديد */
         function addQuestion() {
             const question = {
                 text: '',
@@ -161,12 +343,14 @@
             updateSummaries();
         }
 
+        /* حذف سؤال */
         function removeQuestion(index) {
             questions.splice(index, 1);
             renderQuestions();
             updateSummaries();
         }
 
+        /* عرض الأسئلة على الصفحة */
         function renderQuestions() {
             const container = document.getElementById('questions-container');
             container.innerHTML = '';
@@ -186,7 +370,7 @@
                                     onchange="questions[${index}].correct = this.value">
                                 ${opt}:
                                 <input type="text" placeholder="النص" value="${opt}"
-                                    style="width: 200px; padding: 5px;"
+                                    style="width: 200px;"
                                     oninput="questions[${index}].options[${i}] = this.value">
                             </label>
                         </div>
@@ -216,23 +400,24 @@
                     <h4>سؤال ${index + 1}
                         <button class="btn btn-danger" onclick="removeQuestion(${index})">❌ حذف</button>
                     </h4>
-                    <textarea placeholder="نص السؤال" style="width: 100%; padding: 10px; min-height: 80px;"
+                    <textarea placeholder="نص السؤال" style="width: 100%; min-height: 80px;"
                         oninput="questions[${index}].text = this.value">${q.text}</textarea>
 
-                    <label>نوع السؤال:
-                        <select onchange="questions[${index}].type = this.value; renderQuestions();" style="padding: 5px;">
+                    <div class="field-box" style="margin-top: 14px;">
+                        <label>نوع السؤال</label>
+                        <select onchange="questions[${index}].type = this.value; renderQuestions();" style="width: 100%;">
                             <option value="multiple_choice" ${q.type === 'multiple_choice' ? 'selected' : ''}>اختيار من متعدد</option>
                             <option value="true_false" ${q.type === 'true_false' ? 'selected' : ''}>صح أو خطأ</option>
                         </select>
-                    </label>
-                    <br><br>
+                    </div>
 
                     ${optionsHTML}
 
-                    <label>الدرجة:
-                        <input type="number" value="${q.marks}" min="1" style="width: 80px; padding: 5px;"
+                    <div class="field-box" style="margin-top: 14px;">
+                        <label>الدرجة</label>
+                        <input type="number" value="${q.marks}" min="1"
                             oninput="questions[${index}].marks = parseInt(this.value) || 0; updateSummaries();">
-                    </label>
+                    </div>
                 `;
 
                 container.appendChild(card);
@@ -241,6 +426,7 @@
             updateSummaries();
         }
 
+        /* طلب/قراءة JSON مع معالجة لطيفة للردود غير JSON */
         async function apiFetchJson(url, options = {}) {
             const response = await fetch(url, options);
             const contentType = response.headers.get('content-type') || '';
@@ -253,6 +439,7 @@
             return { response, data: JSON.parse(text) };
         }
 
+        /* حفظ الامتحان */
         async function saveExam() {
             const title = document.getElementById('exam-title').value.trim();
             const durationValue = document.getElementById('exam-duration').value;
@@ -296,13 +483,12 @@
                 currentExamId = data.exam_id || currentExamId;
                 alert(data.message || 'تم الحفظ بنجاح');
                 await loadExistingExam();
-
             } catch (error) {
-                console.error('Error:', error);
-                alert('خطأ في حفظ الامتحان: ' + error.message);
+                alert('خطأ في حفظ الامتحان');
             }
         }
 
+        /* نشر الامتحان */
         async function publishExam() {
             try {
                 if (!currentExamId) {
@@ -325,13 +511,12 @@
                 }
 
                 alert(data.message || 'تمت العملية');
-
             } catch (error) {
-                console.error('Error:', error);
-                alert('خطأ في نشر الامتحان: ' + error.message);
+                alert('خطأ في نشر الامتحان');
             }
         }
 
+        /* تحميل الامتحان المحفوظ سابقًا */
         async function loadExistingExam() {
             try {
                 const { response, data } = await apiFetchJson(API_URL + `/teacher/exams`, {
@@ -364,15 +549,14 @@
 
                 renderQuestions();
                 updateSummaries();
-
-            } catch (error) {
-                console.error('Error loading existing exam:', error);
-            }
+            } catch (error) {}
         }
 
+        /* مراقبة تغيّر الحقول الأساسية */
         document.getElementById('exam-duration').addEventListener('input', updateSummaries);
         document.getElementById('exam-total-marks').addEventListener('input', updateSummaries);
 
+        /* بدء التحميل */
         loadExistingExam();
     </script>
 </body>

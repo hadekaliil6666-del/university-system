@@ -4,87 +4,238 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة الإدارة - النظام الجامعي الإلكتروني</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="../css/style.css">
-    <style>
+
+<style>
+        /* ==============================
+           متغيرات الألوان الأساسية
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --success: #16a34a;
+            --info: #0ea5e9;
+            --danger: #dc2626;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --card: rgba(255, 255, 255, 0.84);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+                 background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+            
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 18px;
+            color: var(--text);
+            font-size: 22px;
+        }
+
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 20px;
             margin-bottom: 30px;
         }
-        
+
         .stat-card {
-            background: white;
-            border-radius: 10px;
-            padding: 25px;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 22px;
+            padding: 24px;
             text-align: center;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
         }
-        
+
         .stat-card .number {
             font-size: 36px;
-            font-weight: bold;
-            color: #667eea;
+            font-weight: 800;
+            color: var(--primary);
             margin-bottom: 10px;
         }
-        
+
         .stat-card .label {
             font-size: 16px;
-            color: #666;
+            color: var(--muted);
+            font-weight: 700;
         }
-        
+
         .quick-links {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 15px;
         }
-        
+
         .quick-link {
             display: block;
             padding: 20px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             color: white;
             text-align: center;
-            border-radius: 10px;
+            border-radius: 18px;
             text-decoration: none;
             font-weight: bold;
             font-size: 16px;
-            transition: transform 0.3s;
+            transition: 0.25s ease;
+            box-shadow: 0 12px 24px rgba(79,70,229,0.18);
         }
-        
+
         .quick-link:hover {
             transform: translateY(-3px);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: 800;
+            transition: 0.25s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #ef4444);
+            color: white;
+            box-shadow: 0 12px 24px rgba(220,38,38,0.18);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: var(--muted);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 26px;
+            }
+
+            .section-title {
+                font-size: 20px;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container admin-container">
-        <div class="header">
-            <h1>👨‍💼 لوحة الإدارة</h1>
-            <p>النظام الجامعي الإلكتروني</p>
-        </div>
-
-
-        <h2 style="text-align: center; margin-bottom: 20px;">روابط سريعة</h2>
-        <div class="quick-links">
-            <a href="requests.html" class="quick-link">📋 طلبات القبول</a>
-            <a href="students.html" class="quick-link">🎓 الطلاب المقبولين</a>
-            <a href="courses.html" class="quick-link">📚 إدارة المواد</a>
-            <a href="instructors.html" class="quick-link">👨‍🏫 المدرسين</a>
-            <a href="payments.html" class="quick-link">💳 طلبات الدفع</a>
-            <a href="proctoring-reports.html" class="quick-link">🧾 التقارير</a>
-        </div>
-
-        <div style="margin-top: 30px; text-align: center;">
-            <button class="btn btn-danger" onclick="logout()" style="padding: 12px 30px;">تسجيل الخروج</button>
+       <header class="admin-header">
+    <div class="admin-header-left">
+        <a href="dashboard.html">  <img src="../img/logo.png" alt="Logo" class="admin-logo">  </a> 
+        
+        <div class="admin-title">
+           <h1>   النظام الجامعي الإلكتروني</h1>
+            <p>لوحة الإدارة</p>
         </div>
     </div>
 
+    <nav class="admin-nav">
+        <a href="requests.html" class="quick-link"> طلبات القبول</a>
+        <a href="students.html" class="quick-link"> الطلاب المقبولين</a>
+        <a href="courses.html" class="quick-link"> إدارة المواد</a>
+        <a href="instructors.html" class="quick-link"> المدرسون</a>
+        <a href="payments.html" class="quick-link"> طلبات الدفع</a>
+        <a href="proctoring-reports.html" class="quick-link"> التقارير</a>
+    </nav>
+
+    <button class="logout-btn" onclick="logout()">تسجيل الخروج</button>
+</header>
+    <!-- الحاوية الرئيسية -->
+    <div class="container admin-container">
+        <!-- رأس الصفحة -->
+        <div class="header">
+            <br>
+            <br>
+            
+<br>
+            <h1>👨‍💼 لوحة الإدارة</h1>
+            <p>النظام الجامعي الإلكتروني</p>
+        </div>
+<br><br><br><br><br><br>
+<br><br><br><br>
+        <!-- بطاقات الإحصائيات -->
+        <h2 class="section-title">إحصائيات سريعة</h2>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="number" id="total-students">0</div>
+                <div class="label">إجمالي الطلاب</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="total-courses">0</div>
+                <div class="label">إجمالي المواد</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="total-admins">0</div>
+                <div class="label">المدراء</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="pending-requests">0</div>
+                <div class="label">طلبات القبول المعلقة</div>
+            </div>
+        </div>
+
+       
+
+        
+    </div>
+
     <script>
-const API_BASE = 'http://127.0.0.1:5000';
+        const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
 
-        // التحقق من تسجيل الدخول
+        /* التحقق من تسجيل الدخول وصلاحية المدير */
         fetch(API_URL + '/me', { credentials: 'include' })
             .then(res => res.json())
             .then(data => {
@@ -96,11 +247,13 @@ const API_BASE = 'http://127.0.0.1:5000';
                 window.location.href = '../login.html';
             });
 
+        /* تسجيل الخروج */
         async function logout() {
             await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
             window.location.href = '../login.html';
         }
 
+        /* تحميل الإحصائيات العامة */
         async function loadStats() {
             try {
                 const response = await fetch(API_URL + '/admin/stats', { credentials: 'include' });
@@ -111,11 +264,10 @@ const API_BASE = 'http://127.0.0.1:5000';
                     document.getElementById('total-courses').textContent = stats.total_courses || 0;
                     document.getElementById('total-admins').textContent = stats.total_admins || 0;
                 }
-            } catch (error) {
-                console.error('Error loading stats:', error);
-            }
+            } catch (error) {}
         }
 
+        /* تحميل عدد طلبات القبول المعلقة */
         async function loadPendingRequests() {
             try {
                 const response = await fetch(API_URL + '/admin/requests', { credentials: 'include' });
@@ -125,9 +277,7 @@ const API_BASE = 'http://127.0.0.1:5000';
                     const pending = requests.filter(r => r.status === 'pending').length;
                     document.getElementById('pending-requests').textContent = pending;
                 }
-            } catch (error) {
-                console.error('Error loading requests:', error);
-            }
+            } catch (error) {}
         }
 
         loadStats();

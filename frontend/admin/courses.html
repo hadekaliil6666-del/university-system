@@ -4,8 +4,78 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إدارة المواد - النظام الجامعي الإلكتروني</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="../css/style.css">
+
     <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --card: rgba(255, 255, 255, 0.84);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+            
+        background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .panel {
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            padding: 22px;
+        }
+
         .filters {
             display: flex;
             gap: 15px;
@@ -16,26 +86,69 @@
 
         .filters select {
             flex: 1;
-            min-width: 200px;
-            padding: 12px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
+            min-width: 220px;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
             font-size: 14px;
+            background: white;
+            outline: none;
+            transition: 0.25s ease;
         }
 
         .filters select:focus {
-            outline: none;
-            border-color: #667eea;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79,70,229,0.12);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: 800;
+            transition: 0.25s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 12px 24px rgba(79,70,229,0.18);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            box-shadow: 0 12px 24px rgba(22,163,74,0.18);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #ef4444);
+            color: white;
+            box-shadow: 0 12px 24px rgba(220,38,38,0.18);
         }
 
         .btn-add {
             padding: 12px 30px;
-            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            background: linear-gradient(135deg, var(--success), #22c55e);
             color: white;
             border: none;
-            border-radius: 8px;
+            border-radius: 14px;
             cursor: pointer;
-            font-weight: bold;
+            font-weight: 800;
+            box-shadow: 0 12px 24px rgba(22,163,74,0.18);
+            transition: 0.25s ease;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-1px);
         }
 
         .courses-grid {
@@ -46,73 +159,77 @@
         }
 
         .course-card {
-            background: white;
-            border-radius: 10px;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 22px;
             padding: 20px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
             position: relative;
         }
 
         .course-card h3 {
-            color: #667eea;
-            margin-bottom: 10px;
+            color: var(--primary-dark);
+            margin: 10px 0 10px;
         }
 
         .course-card p {
             margin: 8px 0;
-            color: #555;
+            color: #374151;
+            line-height: 1.7;
         }
 
         .course-card .course-code {
-            background: #667eea;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             color: white;
-            padding: 5px 10px;
-            border-radius: 5px;
-            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 800;
             display: inline-block;
             margin-bottom: 10px;
         }
 
         .course-card .program {
-            background: #f0f0f0;
-            padding: 5px 10px;
-            border-radius: 5px;
+            background: #f3f4f6;
+            padding: 6px 10px;
+            border-radius: 999px;
             font-size: 13px;
+            color: #374151;
         }
 
         .no-results {
             text-align: center;
             padding: 40px;
-            color: #999;
+            color: var(--muted);
             font-size: 18px;
+            grid-column: 1 / -1;
         }
 
         .btn-delete {
             position: absolute;
             top: 15px;
             left: 15px;
-            background: #dc3545;
+            background: linear-gradient(135deg, var(--danger), #ef4444);
             color: white;
             border: none;
-            padding: 5px 10px;
-            border-radius: 5px;
+            padding: 8px 12px;
+            border-radius: 10px;
             cursor: pointer;
             font-size: 12px;
+            box-shadow: 0 10px 18px rgba(220,38,38,0.18);
         }
 
         .btn-delete:hover {
-            background: #c82333;
+            background: linear-gradient(135deg, #b91c1c, #dc2626);
         }
 
         .modal {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
+            inset: 0;
+            background: rgba(15,23,42,0.55);
             z-index: 1000;
+            padding: 20px;
         }
 
         .modal.active {
@@ -123,12 +240,13 @@
 
         .modal-content {
             background: white;
-            border-radius: 15px;
-            padding: 30px;
-            width: 90%;
-            max-width: 500px;
+            border-radius: 22px;
+            padding: 28px;
+            width: 100%;
+            max-width: 560px;
             max-height: 90vh;
             overflow-y: auto;
+            box-shadow: 0 30px 80px rgba(15, 23, 42, 0.25);
         }
 
         .modal-header {
@@ -139,51 +257,141 @@
         }
 
         .modal-header h2 {
-            color: #333;
+            color: var(--primary-dark);
             margin: 0;
         }
 
         .modal-close {
             background: none;
             border: none;
-            font-size: 24px;
+            font-size: 28px;
             cursor: pointer;
-            color: #999;
+            color: var(--muted);
+            line-height: 1;
         }
 
         .modal-close:hover {
-            color: #333;
+            color: var(--text);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 800;
+            color: #374151;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            outline: none;
+            transition: 0.25s ease;
+            font-family: inherit;
+            background: #fff;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79,70,229,0.12);
+        }
+
+        .error {
+            color: #dc2626;
+            margin-top: 10px;
+            font-weight: 700;
+        }
+
+        .success {
+            color: #16a34a;
+            margin-top: 10px;
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 26px;
+            }
+
+            .courses-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .btn {
+                width: 100%;
+                margin: 6px 0;
+            }
+
+            .btn-delete {
+                position: static;
+                width: 100%;
+                margin-bottom: 10px;
+            }
         }
     </style>
 </head>
-<body>
-    <div class="container admin-container">
-        <div class="header">
-            <h1>📚 إدارة المواد الدراسية</h1>
-            <p>النظام الجامعي الإلكتروني</p>
-        </div>
-
-        <div class="filters">
-            <select id="program-filter">
-                <option value="">جميع البرامج</option>
-                <option value="1">علوم الحاسب</option>
-                <option value="2">نظم المعلومات</option>
-                <option value="3">الشبكات</option>
-                <option value="4">الذكاء الاصطناعي</option>
-            </select>
-            <button class="btn-add" onclick="openModal()">➕ إضافة مادة جديدة</button>
-        </div>
-
-        <div id="courses-container" class="courses-grid">
-            <p style="text-align: center;">جاري التحميل...</p>
-        </div>
-
-        <div style="margin-top: 30px; text-align: center;">
-            <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة للرئيسية</button>
-            <button class="btn btn-danger" onclick="logout()">تسجيل الخروج</button>
+<body>   <header class="admin-header">
+    <div class="admin-header-left">
+        <a href="dashboard.html">  <img src="../img/logo.png" alt="Logo" class="admin-logo">  </a> 
+        
+        <div class="admin-title">
+           <h1>   النظام الجامعي الإلكتروني</h1>
+            <p>لوحة الإدارة</p>
         </div>
     </div>
 
+    <nav class="admin-nav">
+        <a href="requests.html" class="quick-link"> طلبات القبول</a>
+        <a href="students.html" class="quick-link"> الطلاب المقبولين</a>
+        <a href="courses.html" class="quick-link"> إدارة المواد</a>
+        <a href="instructors.html" class="quick-link"> المدرسون</a>
+        <a href="payments.html" class="quick-link"> طلبات الدفع</a>
+        <a href="proctoring-reports.html" class="quick-link"> التقارير</a>
+    </nav>
+
+    <button class="logout-btn" onclick="logout()">تسجيل الخروج</button>
+</header>
+    
+    <div class="container admin-container">
+        <!-- رأس الصفحة -->
+        <div class="header">
+            <br>
+            <br>
+            <br>
+            <br>
+            <h1>📚 إدارة المواد الدراسية</h1>
+        </div>
+
+        <!-- لوحة المحتوى -->
+        <div class="panel">
+            <!-- أدوات التصفية والإضافة -->
+            <div class="filters">
+                <select id="program-filter">
+                    <option value="">جميع البرامج</option>
+                    <option value="1">تقانة المعلومات (BAIT) </option>
+                    <option value="2">تقانية الاتصالات (BIT)</option>
+                    
+                </select>
+                <button class="btn-add" onclick="openModal()">➕ إضافة مادة جديدة</button>
+            </div>
+
+            <!-- بطاقات المواد -->
+            <div id="courses-container" class="courses-grid">
+                <div class="no-results">جاري التحميل...</div>
+            </div>
+
+         
+        </div>
+    </div>
+
+    <!-- نافذة إضافة مادة -->
     <div id="add-course-modal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -193,28 +401,27 @@
 
             <form id="add-course-form">
                 <div class="form-group">
-                    <label>رمز المادة:</label>
+                    <label for="course-code">رمز المادة</label>
                     <input type="text" id="course-code" required placeholder="مثال: CS101">
                 </div>
 
                 <div class="form-group">
-                    <label>اسم المادة:</label>
+                    <label for="course-name">اسم المادة</label>
                     <input type="text" id="course-name" required placeholder="مثال: مقدمة في البرمجة">
                 </div>
 
                 <div class="form-group">
-                    <label>البرنامج:</label>
+                    <label for="course-program">البرنامج</label>
                     <select id="course-program" required>
                         <option value="">اختر البرنامج</option>
-                        <option value="1">علوم الحاسب</option>
-                        <option value="2">نظم المعلومات</option>
-                        <option value="3">الشبكات</option>
-                        <option value="4">الذكاء الاصطناعي</option>
+                       
+                        <option value="1">تقانة المعلومات (BAIT) </option>
+                    <option value="2">تقانية الاتصالات (BIT)</option>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label>سعر المادة:</label>
+                    <label for="course-price">سعر المادة</label>
                     <input type="number" id="course-price" required min="0" step="0.01" placeholder="مثال: 150">
                 </div>
 
@@ -229,6 +436,7 @@
         const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
 
+        /* التحقق من صلاحية المدير */
         fetch(API_URL + '/me', { credentials: 'include' })
             .then(res => res.json())
             .then(data => {
@@ -240,15 +448,18 @@
                 window.location.href = '../login.html';
             });
 
+        /* تسجيل الخروج */
         async function logout() {
             await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
             window.location.href = '../login.html';
         }
 
+        /* فتح نافذة إضافة المادة */
         function openModal() {
             document.getElementById('add-course-modal').classList.add('active');
         }
 
+        /* إغلاق النافذة المنبثقة وإعادة ضبط النموذج */
         function closeModal() {
             document.getElementById('add-course-modal').classList.remove('active');
             document.getElementById('add-course-form').reset();
@@ -256,25 +467,26 @@
             document.getElementById('add-course-success').textContent = '';
         }
 
+        /* تحميل المواد حسب البرنامج المحدد */
         async function filterCourses() {
             const program_id = document.getElementById('program-filter').value;
-
             let url = API_URL + '/admin/courses?';
+
             if (program_id) url += `program_id=${program_id}`;
+
+            const container = document.getElementById('courses-container');
 
             try {
                 const response = await fetch(url, { credentials: 'include' });
 
                 if (!response.ok) {
-                    document.getElementById('courses-container').innerHTML =
-                        '<div class="no-results">خطأ في التحميل</div>';
+                    container.innerHTML = '<div class="no-results">خطأ في التحميل</div>';
                     return;
                 }
 
                 const courses = await response.json();
-                const container = document.getElementById('courses-container');
 
-                if (!courses || courses.length === 0) {
+                if (!Array.isArray(courses) || courses.length === 0) {
                     container.innerHTML = '<div class="no-results">لا توجد مواد في هذا البرنامج</div>';
                     return;
                 }
@@ -282,18 +494,18 @@
                 container.innerHTML = courses.map(course => `
                     <div class="course-card">
                         <button class="btn-delete" onclick="deleteCourse(${course.id})">🗑️ حذف</button>
-                        <div class="course-code">${course.code}</div>
-                        <h3>${course.name}</h3>
+                        <div class="course-code">${course.code || '-'}</div>
+                        <h3>${course.name || '-'}</h3>
                         <p><strong>السعر:</strong> ${course.price || 0} ل.س</p>
                         <p><strong>البرنامج:</strong> <span class="program">${course.program_name || 'غير محدد'}</span></p>
                     </div>
                 `).join('');
             } catch (error) {
-                document.getElementById('courses-container').innerHTML =
-                    '<div class="no-results">خطأ في التحميل: ' + error.message + '</div>';
+                container.innerHTML = '<div class="no-results">خطأ في التحميل</div>';
             }
         }
 
+        /* حذف مادة */
         async function deleteCourse(courseId) {
             if (!confirm('هل أنت متأكد من حذف هذه المادة؟')) return;
 
@@ -314,6 +526,7 @@
             }
         }
 
+        /* إضافة مادة جديدة */
         document.getElementById('add-course-form').addEventListener('submit', async (e) => {
             e.preventDefault();
 
@@ -323,8 +536,8 @@
             successDiv.textContent = '';
 
             const data = {
-                code: document.getElementById('course-code').value,
-                name: document.getElementById('course-name').value,
+                code: document.getElementById('course-code').value.trim(),
+                name: document.getElementById('course-name').value.trim(),
                 program_id: parseInt(document.getElementById('course-program').value),
                 price: parseFloat(document.getElementById('course-price').value)
             };
@@ -337,6 +550,8 @@
                     body: JSON.stringify(data)
                 });
 
+                const result = await response.json().catch(() => ({}));
+
                 if (response.ok) {
                     successDiv.textContent = '✅ تم إضافة المادة بنجاح!';
                     setTimeout(() => {
@@ -344,14 +559,14 @@
                         filterCourses();
                     }, 1000);
                 } else {
-                    const result = await response.json();
                     errorDiv.textContent = result.error || 'خطأ في إضافة المادة';
                 }
             } catch (error) {
-                errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
+                errorDiv.textContent = 'خطأ في الاتصال';
             }
         });
 
+        /* تحميل البيانات عند فتح الصفحة وتحديثها عند تغيير البرنامج */
         filterCourses();
         document.getElementById('program-filter').addEventListener('change', filterCourses);
     </script>

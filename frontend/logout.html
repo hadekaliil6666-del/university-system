@@ -4,27 +4,157 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تسجيل الخروج - النظام الجامعي الإلكتروني</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        /* ==============================
+           المتغيرات الأساسية للألوان
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #16a34a;
+            --card: rgba(255, 255, 255, 0.82);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        /* ضبط حساب الأبعاد */
+        * {
+            box-sizing: border-box;
+        }
+
+        /* تنسيق خلفية الصفحة */
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top right, rgba(79, 70, 229, 0.18), transparent 28%),
+                radial-gradient(circle at bottom left, rgba(124, 58, 237, 0.14), transparent 26%),
+                linear-gradient(135deg, var(--bg-1), var(--bg-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        /* الحاوية الرئيسية */
+        .container {
+            width: 100%;
+            max-width: 460px;
+        }
+
+        /* رأس الصفحة */
+        .header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+
+        /* بطاقة المحتوى */
+        .form {
+            position: relative;
+            overflow: hidden;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            padding: 32px;
+            text-align: center;
+        }
+
+        /* طبقة زخرفية خفيفة */
+        .form::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0));
+            pointer-events: none;
+        }
+
+        .form p {
+            position: relative;
+            font-size: 18px;
+            margin: 0 0 30px;
+            color: var(--text);
+            line-height: 1.8;
+        }
+
+        /* زر العودة */
+        .btn {
+            display: inline-block;
+            text-decoration: none;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.25s ease;
+        }
+
+        .btn-primary {
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            background: linear-gradient(135deg, var(--primary-dark), #6d28d9);
+        }
+
+        @media (max-width: 480px) {
+            .form {
+                padding: 22px;
+                border-radius: 20px;
+            }
+
+            .header h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
 </head>
 <body>
+    <!-- الحاوية الرئيسية -->
     <div class="container">
+        <!-- عنوان الصفحة -->
         <div class="header">
             <h1>👋 تم تسجيل الخروج</h1>
         </div>
 
-        <div class="form" style="text-align: center; padding: 30px;">
-            <p style="font-size: 18px; margin-bottom: 30px;">تم تسجيل خروجك بنجاح!</p>
-            
-            <a href="login.html" class="btn btn-primary" style="text-decoration: none; display: inline-block; padding: 12px 30px;">تسجيل الدخول مرة أخرى</a>
+        <!-- رسالة تأكيد الخروج وزر العودة -->
+        <div class="form">
+            <p>تم تسجيل خروجك بنجاح!</p>
+
+            <a href="login.html" class="btn btn-primary">تسجيل الدخول مرة أخرى</a>
         </div>
     </div>
 
     <script>
-        // مسح بيانات المستخدم من localStorage
+        /* مسح بيانات المستخدم من التخزين المحلي عند فتح الصفحة */
         localStorage.removeItem('user');
         localStorage.removeItem('student_number');
-        
-        // إعادة توجيه تلقائية بعد 3 ثواني
+
+        /* إعادة التوجيه التلقائي إلى صفحة تسجيل الدخول بعد 3 ثواني */
         setTimeout(() => {
             window.location.href = 'login.html';
         }, 3000);

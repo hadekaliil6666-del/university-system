@@ -4,116 +4,392 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تسجيل الدخول - النظام الجامعي الإلكتروني</title>
+
+    <!-- ربط ملف التنسيق العام للموقع -->
     <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        /* ==============================
+           المتغيرات الأساسية للألوان والظل
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #16a34a;
+            --error: #dc2626;
+            --card: rgba(255, 255, 255, 0.82);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        /* ضبط طريقة احتساب الأبعاد لكل العناصر */
+        * {
+            box-sizing: border-box;
+        }
+
+        /* تنسيق الصفحة الخلفية والتمركز العام */
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+            background-image: url("../img/background.jpg");
+                                              background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            background-attachment: fixed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        /* الحاوية الرئيسية للصفحة */
+        .container {
+            width: 100%;
+            max-width: 460px;
+        }
+
+        /* رأس الصفحة */
+        .header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: var(--primary-dark);
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        /* بطاقة تسجيل الدخول */
+        .form {
+            position: relative;
+            overflow: hidden;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            padding: 32px;
+        }
+
+        /* طبقة بصرية خفيفة فوق البطاقة */
+        .form::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0));
+            pointer-events: none;
+        }
+
+        /* عنوان النموذج */
+        .form h2 {
+            position: relative;
+            margin: 0 0 24px;
+            text-align: center;
+            font-size: 24px;
+            color: var(--text);
+        }
+
+        /* مجموعة الحقل الواحد */
+        .form-group {
+            margin-bottom: 18px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #fff;
+            font-size: 15px;
+            color: var(--text);
+            outline: none;
+            transition: 0.25s ease;
+        }
+
+        .form-group input::placeholder {
+            color: #9ca3af;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+        }
+
+        /* زر الإرسال */
+        .btn {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.25s ease;
+        }
+
+        .btn-primary {
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            background: linear-gradient(135deg, var(--primary-dark), #6d28d9);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* رسائل الخطأ والنجاح */
+        .error, .success {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .error {
+            color: #991b1b;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+        }
+
+        .success {
+            color: #065f46;
+            background: #d1fae5;
+            border: 1px solid #a7f3d0;
+        }
+
+        /* روابط أسفل النموذج */
+        .footer-links {
+            position: relative;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .footer-links a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 800;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+
+        /* تحسين العرض على الشاشات الصغيرة */
+        @media (max-width: 480px) {
+            .form {
+                padding: 22px;
+                border-radius: 20px;
+            }
+
+            .header h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
 </head>
 <body>
+    <!-- الحاوية الرئيسية للصفحة -->
     <div class="container">
+        <!-- رأس الصفحة -->
         <div class="header">
             <h1>🎓 النظام الجامعي الإلكتروني</h1>
             <p>الجامعة الافتراضية</p>
         </div>
 
-
+        <!-- بطاقة تسجيل الدخول -->
         <div class="form">
             <h2>تسجيل الدخول</h2>
+
+            <!-- نموذج تسجيل الدخول -->
             <form id="login-form">
+                <!-- حقل البريد الإلكتروني -->
                 <div class="form-group">
-                    <label>البريد الإلكتروني:</label>
+                    <label for="login-email">البريد الإلكتروني:</label>
                     <input type="email" id="login-email" required placeholder="example@university.com">
                 </div>
+
+                <!-- حقل كلمة المرور -->
                 <div class="form-group">
-                    <label>كلمة المرور:</label>
+                    <label for="login-password">كلمة المرور:</label>
                     <input type="password" id="login-password" required placeholder="********">
                 </div>
-                <button type="submit" class="btn btn-primary">دخول</button>
+
+                <!-- زر تسجيل الدخول -->
+                <button type="submit" class="btn btn-primary" id="login-btn">دخول</button>
+
+                <!-- مساحة عرض رسائل الخطأ -->
                 <div id="login-error" class="error"></div>
+
+                <!-- مساحة عرض رسائل النجاح -->
+                <div id="login-success" class="success"></div>
             </form>
-            
-            <div style="margin-top: 20px; text-align: center;">
+
+            <!-- رابط التسجيل -->
+            <div class="footer-links">
                 <p>ليس لديك حساب؟ <a href="register.html">إنشاء حساب طالب</a></p>
             </div>
         </div>
     </div>
 
-
     <script>
+        /* عنوان الخادم الأساسي وواجهة الـ API */
         const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
 
+        /* عناصر الصفحة الأساسية */
+        const form = document.getElementById('login-form');
+        const errorDiv = document.getElementById('login-error');
+        const successDiv = document.getElementById('login-success');
+        const loginBtn = document.getElementById('login-btn');
 
-        document.getElementById('login-form').addEventListener('submit', async (e) => {
+        /* إظهار رسالة خطأ */
+        function showError(message) {
+            successDiv.style.display = 'none';
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        /* إظهار رسالة نجاح */
+        function showSuccess(message) {
+            errorDiv.style.display = 'none';
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+        }
+
+        /* إخفاء جميع الرسائل */
+        function hideMessages() {
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+            errorDiv.textContent = '';
+            successDiv.textContent = '';
+        }
+
+        /* عند إرسال نموذج تسجيل الدخول */
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const errorDiv = document.getElementById('login-error');
-            errorDiv.textContent = 'جاري المعالجة...';
-            
-            const email = document.getElementById('login-email').value;
+            hideMessages();
+
+            /* تعطيل الزر أثناء تنفيذ الطلب */
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'جارٍ الدخول...';
+
+            /* قراءة بيانات المستخدم */
+            const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
-            
+
             try {
+                /* إرسال طلب تسجيل الدخول إلى الخادم */
                 const response = await fetch(API_URL + '/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
                     body: JSON.stringify({ email, password })
                 });
-                
+
+                /* قراءة نتيجة الخادم */
                 const data = await response.json();
-                
+
+                /* في حال نجاح تسجيل الدخول */
                 if (response.ok) {
-                    console.log('Login successful:', data);
                     localStorage.setItem('user', JSON.stringify(data.user));
-                    
+
+                    /* التحقق من نوع المستخدم ثم تحويله للصفحة المناسبة */
                     if (data.user.role === 'student') {
-                        errorDiv.className = 'success';
-                        errorDiv.textContent = 'جاري التحقق من حالة الطلب...';
-                        
-                        const checkResponse = await fetch(API_URL + '/student/data', { credentials: 'include' });
-                        
+                        showSuccess('جاري التحقق من حالة الحساب...');
+
+                        const checkResponse = await fetch(API_URL + '/student/data', {
+                            credentials: 'include'
+                        });
+
                         if (checkResponse.ok) {
                             const studentData = await checkResponse.json();
-                            console.log('Student status:', studentData);
-                            
-                            if (!studentData.has_data) {
+
+                            if (!studentData.has_data || studentData.status === 'pending' || studentData.status === 'rejected') {
+                                showSuccess('جاري التحويل...');
                                 setTimeout(() => {
                                     window.location.href = '/student/request.html';
-                                }, 1000);
-                            } else if (studentData.status === 'pending' || studentData.status === 'rejected') {
-                                setTimeout(() => {
-                                    window.location.href = '/student/request.html';
-                                }, 1000);
+                                }, 900);
                             } else if (studentData.status === 'accepted') {
+                                showSuccess('تم تسجيل الدخول بنجاح...');
                                 setTimeout(() => {
                                     window.location.href = '/student/dashboard.html';
-                                }, 1000);
+                                }, 900);
+                            } else {
+                                showSuccess('جاري التحويل...');
+                                setTimeout(() => {
+                                    window.location.href = '/student/request.html';
+                                }, 900);
                             }
                         } else {
+                            showSuccess('جاري التحويل...');
                             setTimeout(() => {
                                 window.location.href = '/student/request.html';
-                            }, 1000);
+                            }, 900);
                         }
-                        
+
                     } else if (data.user.role === 'admin') {
-                        errorDiv.className = 'success';
-                        errorDiv.textContent = 'تم تسجيل الدخول! جاري التحويل...';
+                        showSuccess('تم تسجيل الدخول بنجاح...');
                         setTimeout(() => {
                             window.location.href = '/admin/dashboard.html';
-                        }, 1000);
-                        
+                        }, 900);
+
                     } else if (data.user.role === 'teacher') {
-                        console.log('Redirecting to instructor dashboard...');
-                        errorDiv.className = 'success';
-                        errorDiv.textContent = 'تم تسجيل الدخول! جاري التحويل...';
+                        showSuccess('تم تسجيل الدخول بنجاح...');
                         setTimeout(() => {
                             window.location.href = '/instructor/dashboard.html';
-                        }, 1000);
+                        }, 900);
+
+                    } else {
+                        showError('نوع الحساب غير مدعوم');
                     }
+
                 } else {
-                    errorDiv.className = 'error';
-                    errorDiv.textContent = data.error || 'البريد أو كلمة المرور غير صحيحة';
+                    showError('البريد أو كلمة المرور غير صحيحة');
                 }
+
             } catch (error) {
-                errorDiv.className = 'error';
-                errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
+                /* رسالة عامة بدون تفاصيل تقنية */
+                showError('تعذر الاتصال بالخادم');
+            } finally {
+                /* إعادة تفعيل الزر بعد انتهاء الطلب */
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'دخول';
             }
         });
     </script>

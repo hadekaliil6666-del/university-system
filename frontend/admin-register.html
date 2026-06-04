@@ -4,60 +4,325 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تسجيل الأدمن - النظام الجامعي الإلكتروني</title>
+
+    <!-- ربط ملف التنسيق العام -->
     <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        /* ==============================
+           متغيرات التصميم الأساسية
+           ============================== */
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary: #7c3aed;
+            --bg-1: #eef2ff;
+            --bg-2: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #16a34a;
+            --error: #dc2626;
+            --card: rgba(255, 255, 255, 0.82);
+            --shadow: 0 20px 55px rgba(15, 23, 42, 0.14);
+        }
+
+        /* ضبط الأبعاد لجميع العناصر */
+        * {
+            box-sizing: border-box;
+        }
+
+        /* خلفية الصفحة والتمركز */
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top right, rgba(79, 70, 229, 0.18), transparent 28%),
+                radial-gradient(circle at bottom left, rgba(124, 58, 237, 0.14), transparent 26%),
+                linear-gradient(135deg, var(--bg-1), var(--bg-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        /* الحاوية الرئيسية */
+        .container {
+            width: 100%;
+            max-width: 460px;
+        }
+
+        .container.small {
+            max-width: 420px;
+        }
+
+        /* رأس الصفحة */
+        .header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 30px;
+            color: var(--primary-dark);
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        /* بطاقة النموذج */
+        .form {
+            position: relative;
+            overflow: hidden;
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            padding: 32px;
+        }
+
+        .form::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0));
+            pointer-events: none;
+        }
+
+        .form h2 {
+            position: relative;
+            margin: 0 0 24px;
+            text-align: center;
+            font-size: 24px;
+            color: var(--text);
+        }
+
+        /* الحقول */
+        .form-group {
+            margin-bottom: 18px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #374151;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #fff;
+            font-size: 15px;
+            color: var(--text);
+            outline: none;
+            transition: 0.25s ease;
+        }
+
+        .form-group input::placeholder {
+            color: #9ca3af;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+        }
+
+        /* زر الإرسال */
+        .btn {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.25s ease;
+        }
+
+        .btn-primary {
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            background: linear-gradient(135deg, var(--primary-dark), #6d28d9);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* الرسائل */
+        .error, .success {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .error {
+            color: #991b1b;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+        }
+
+        .success {
+            color: #065f46;
+            background: #d1fae5;
+            border: 1px solid #a7f3d0;
+        }
+
+        /* الروابط السفلية */
+        .footer-links {
+            position: relative;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .footer-links a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 800;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+
+        /* تحسين الشاشات الصغيرة */
+        @media (max-width: 480px) {
+            .form {
+                padding: 22px;
+                border-radius: 20px;
+            }
+
+            .header h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
 </head>
 <body>
+    <!-- الحاوية الرئيسية للصفحة -->
     <div class="container small">
+        <!-- رأس الصفحة -->
         <div class="header">
             <h1>👨‍💼 تسجيل حساب أدمن</h1>
             <p>للإدارة فقط</p>
         </div>
 
+        <!-- بطاقة إنشاء الأدمن -->
         <div class="form">
             <h2>إنشاء حساب أدمن</h2>
+
+            <!-- نموذج التسجيل -->
             <form id="register-form">
+                <!-- اسم الأدمن -->
                 <div class="form-group">
-                    <label>الاسم:</label>
+                    <label for="name">الاسم:</label>
                     <input type="text" id="name" required placeholder="الاسم الكامل">
                 </div>
+
+                <!-- البريد الإلكتروني -->
                 <div class="form-group">
-                    <label>البريد الإلكتروني:</label>
+                    <label for="email">البريد الإلكتروني:</label>
                     <input type="email" id="email" required placeholder="admin@university.com">
                 </div>
+
+                <!-- كلمة المرور -->
                 <div class="form-group">
-                    <label>كلمة المرور:</label>
+                    <label for="password">كلمة المرور:</label>
                     <input type="password" id="password" required placeholder="********">
                 </div>
-                <button type="submit" class="btn btn-primary">إنشاء حساب أدمن</button>
+
+                <!-- زر إنشاء الحساب -->
+                <button type="submit" class="btn btn-primary" id="register-btn">إنشاء حساب أدمن</button>
+
+                <!-- رسائل الحالة -->
                 <div id="register-error" class="error"></div>
                 <div id="register-success" class="success"></div>
             </form>
-            
-            <div style="margin-top: 20px; text-align: center;">
+
+            <!-- رابط العودة إلى تسجيل الدخول -->
+            <div class="footer-links">
                 <p>لديك حساب؟ <a href="login.html">تسجيل الدخول</a></p>
             </div>
         </div>
     </div>
 
     <script>
+        /* عنوان الخادم وواجهة الـ API */
         const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
 
-        document.getElementById('register-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const errorDiv = document.getElementById('register-error');
-            const successDiv = document.getElementById('register-success');
+        /* عناصر النموذج */
+        const form = document.getElementById('register-form');
+        const errorDiv = document.getElementById('register-error');
+        const successDiv = document.getElementById('register-success');
+        const registerBtn = document.getElementById('register-btn');
+
+        /* إظهار رسالة خطأ */
+        function showError(message) {
+            successDiv.style.display = 'none';
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        /* إظهار رسالة نجاح */
+        function showSuccess(message) {
+            errorDiv.style.display = 'none';
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+        }
+
+        /* إخفاء الرسائل السابقة */
+        function hideMessages() {
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
             errorDiv.textContent = '';
             successDiv.textContent = '';
+        }
 
+        /* تنفيذ عملية إنشاء حساب الأدمن */
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessages();
+
+            /* قراءة القيم من الحقول */
             const data = {
-                name: document.getElementById('name').value,
-                email: document.getElementById('email').value,
+                name: document.getElementById('name').value.trim(),
+                email: document.getElementById('email').value.trim(),
                 password: document.getElementById('password').value,
                 role: 'admin'
             };
 
+            registerBtn.disabled = true;
+            registerBtn.textContent = 'جارٍ الإنشاء...';
+
             try {
+                /* إرسال بيانات التسجيل إلى الخادم */
                 const response = await fetch(API_URL + '/register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -65,18 +330,23 @@
                     body: JSON.stringify(data)
                 });
 
+                /* قراءة الرد */
                 const result = await response.json();
 
                 if (response.ok) {
-                    successDiv.textContent = '✅ تم إنشاء حساب الأدمن بنجاح! جاري التحويل لتسجيل الدخول...';
+                    showSuccess('✅ تم إنشاء حساب الأدمن بنجاح! جاري التحويل لتسجيل الدخول...');
                     setTimeout(() => {
                         window.location.href = 'login.html';
                     }, 1500);
                 } else {
-                    errorDiv.textContent = result.error || 'خطأ في إنشاء الحساب';
+                    showError(result.error || 'خطأ في إنشاء الحساب');
                 }
             } catch (error) {
-                errorDiv.textContent = 'خطأ في الاتصال: ' + error.message;
+                /* رسالة عامة بدون تفاصيل تقنية */
+                showError('تعذر الاتصال بالخادم');
+            } finally {
+                registerBtn.disabled = false;
+                registerBtn.textContent = 'إنشاء حساب أدمن';
             }
         });
     </script>
