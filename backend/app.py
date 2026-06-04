@@ -390,21 +390,32 @@ def approve_student(student_id):
         cursor.close()
         connection.close()
         return jsonify({'error': str(e)}), 500
-
 @app.route('/api/admin/reject/<int:student_id>', methods=['POST'])
 @require_role(['admin'])
 def reject_student(student_id):
     connection = get_db_connection()
     if not connection:
         return jsonify({'error': 'خطأ في الخادم'}), 500
-    
+
     cursor = connection.cursor()
-    cursor.execute("UPDATE students SET status='rejected' WHERE id=%s", (student_id,))
-    connection.commit()
-    cursor.close()
-    connection.close()
-    
-    return jsonify({'message': 'تم رفض الطالب'}), 200
+
+    try:
+        # حذف الطلب/الحساب من قاعدة البيانات نهائيًا
+        cursor.execute("DELETE FROM students WHERE id = %s", (student_id,))
+        connection.commit()
+
+        if cursor.rowcount == 0:
+            return jsonify({'error': 'الطالب غير موجود'}), 404
+
+        return jsonify({'message': 'تم رفض الطالب وحذف الحساب بنجاح'}), 200
+
+    except Exception:
+        connection.rollback()
+        return jsonify({'error': 'حدث خطأ أثناء رفض الطالب وحذف الحساب'}), 500
+
+    finally:
+        cursor.close()
+        connection.close()
 @app.route('/api/admin/requests', methods=['GET'])
 @require_role(['admin'])
 def get_all_requests():
@@ -1659,13 +1670,13 @@ def submit_exam(exam_id):
             tab_switch_count + window_blur_count + fullscreen_exit_count
         )
 
-        if total_violations >= 5:
+        if total_violations > 30:
             warning_level = 3
             status = 'flagged'
-        elif total_violations >= 3:
+        elif total_violations > 15:
             warning_level = 2
             status = 'flagged'
-        elif total_violations >= 1:
+        elif total_violations >= 5:
             warning_level = 1
             status = 'submitted'
         else:
