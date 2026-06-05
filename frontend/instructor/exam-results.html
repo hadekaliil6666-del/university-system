@@ -157,13 +157,29 @@
     </style>
 </head>
 <body>
+    <header class="admin-header">
+    <div class="admin-header-left">
+        <a href="dashboard.html">  <img src="../img/logo.png" alt="Logo" class="admin-logo">  </a> 
+        
+        <div class="admin-title">
+           <h1>   النظام الجامعي الإلكتروني</h1>
+            <p>لوحة الإدارة</p>
+        </div>
+        
+    </div>
+
+    
+
+    <button class="logout-btn" onclick="logout()">تسجيل الخروج</button>
+</header>
+<br><br><br><br>
     <div class="container">
         <!-- عنوان الصفحة -->
         <div class="header">
-            <h1>📊 نتائج الامتحانات</h1>
+            <h1> نتائج الامتحانات</h1>
             <h2 id="course-name" class="course-title">نتائج المادة</h2>
         </div>
-
+<br><br><br><br><br><br><br>
         <!-- جدول النتائج -->
         <div class="table-wrap">
             <table>
@@ -182,10 +198,7 @@
             </table>
         </div>
 
-        <!-- زر العودة -->
-        <div style="margin-top: 30px; text-align: center;">
-            <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة للرئيسية</button>
-        </div>
+        
     </div>
 
     <script>
@@ -197,7 +210,11 @@
         function safe(v, fallback = '-') {
             return v === null || v === undefined || v === '' ? fallback : v;
         }
-
+  /* تسجيل الخروج */
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '../login.html';
+        }
         /* تحميل نتائج الامتحانات */
         async function loadResults() {
             const tbody = document.getElementById('results-body');

@@ -165,26 +165,43 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <header class="admin-header">
+    <div class="admin-header-left">
+        <a href="dashboard.html">  <img src="../img/logo.png" alt="Logo" class="admin-logo">  </a> 
+        
+        <div class="admin-title">
+           <h1>   النظام الجامعي الإلكتروني</h1>
+            <p>لوحة الإدارة</p>
+        </div>
+        
+    </div>
+
+    
+
+    <button class="logout-btn" onclick="logout()">تسجيل الخروج</button>
+</header>
+<br><br><br><br>    <div class="container">
         <div class="header">
-            <h1>👨‍🏫 لوحة المدرس</h1>
+            <h1> لوحة المدرس</h1>
             <p>النظام الجامعي الإلكتروني</p>
         </div>
 
-        <h2>📚 المواد التي أدرسها</h2>
+        <h2> المواد التي أدرسها</h2>
         <div id="courses-container">
             <div class="empty-state">جاري التحميل...</div>
         </div>
 
-        <div style="margin-top: 30px; text-align: center;">
-            <button class="btn btn-danger" onclick="logout()">تسجيل خروج</button>
-        </div>
+       
     </div>
 
     <script>
         const API_BASE = 'http://127.0.0.1:5000';
         const API_URL = API_BASE + '/api';
-
+  /* تسجيل الخروج */
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '../login.html';
+        }
         async function checkTeacherAuth() {
             try {
                 const res = await fetch(API_URL + '/me', {

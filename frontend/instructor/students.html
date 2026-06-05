@@ -206,19 +206,33 @@
     </style>
 </head>
 <body>
+     <header class="admin-header">
+    <div class="admin-header-left">
+        <a href="dashboard.html">  <img src="../img/logo.png" alt="Logo" class="admin-logo">  </a> 
+        
+        <div class="admin-title">
+           <h1>   النظام الجامعي الإلكتروني</h1>
+            <p>لوحة الإدارة</p>
+        </div>
+        
+    </div>
+
+    
+
+    <button class="logout-btn" onclick="logout()">تسجيل الخروج</button>
+</header>
     <!-- الحاوية الرئيسية -->
     <div class="container">
         <!-- عنوان الصفحة -->
         <div class="header">
-            <h1>👥 الطلاب والنتائج</h1>
+            <h1> الطلاب </h1>
             <p id="course-name" class="course-title"></p>
         </div>
 
-        <!-- أزرار التبويب -->
-        <div class="tabs">
-            <button class="tab active" onclick="showTab('students', this)">👥 الطلاب المسجلين</button>
-            <button class="tab" onclick="showTab('results', this)">📊 نتائج الامتحانات</button>
-        </div>
+         <!-- رأس الصفحة -->
+        <div class="header">
+         <h1> الطلاب المسجلين في المادة </h1>
+        </div>  <br><br><br> <br><br><br> <br><br><br> 
 
         <!-- تبويب الطلاب -->
         <div id="students-tab" class="tab-content active">
@@ -240,7 +254,7 @@
                 </table>
             </div>
         </div>
-
+        
         <!-- تبويب النتائج -->
         <div id="results-tab" class="tab-content">
             <div class="section-box table-wrap">
@@ -262,10 +276,7 @@
             </div>
         </div>
 
-        <!-- زر العودة -->
-        <div style="margin-top: 30px; text-align: center;">
-            <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة للرئيسية</button>
-        </div>
+       
     </div>
 
     <script>
@@ -275,14 +286,12 @@
         const courseId = new URLSearchParams(window.location.search).get('course_id');
 
         /* تبديل التبويبات */
-        function showTab(tabName, btn) {
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-
-            btn.classList.add('active');
-            document.getElementById(`${tabName}-tab`).classList.add('active');
+       
+  /* تسجيل الخروج */
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '../login.html';
         }
-
         /* تحميل الطلاب المسجلين */
         async function loadStudents() {
             const tbody = document.getElementById('students-body');

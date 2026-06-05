@@ -204,11 +204,28 @@
     </style>
 </head>
 <body>
+    
+     <header class="admin-header">
+    <div class="admin-header-left">
+        <a href="dashboard.html">  <img src="../img/logo.png" alt="Logo" class="admin-logo">  </a> 
+        
+        <div class="admin-title">
+           <h1>   النظام الجامعي الإلكتروني</h1>
+            <p>لوحة الإدارة</p>
+        </div>
+        
+    </div>
+
+    
+
+    <button class="logout-btn" onclick="logout()">تسجيل الخروج</button>
+</header>
+<br><br><br><br>
     <!-- الحاوية الرئيسية -->
     <div class="container">
         <!-- عنوان الصفحة -->
         <div class="header">
-            <h1>📝 وضع الاختبار</h1>
+            <h1> وضع الاختبار</h1>
         </div>
 
         <!-- بطاقة معلومات الامتحان -->
@@ -246,11 +263,10 @@
         <div id="questions-container"></div>
 
         <!-- أزرار التحكم -->
-        <button class="btn btn-primary" onclick="addQuestion()">+ إضافة سؤال</button>
-        <button class="btn btn-success" onclick="saveExam()">💾 حفظ الامتحان</button>
-        <button class="btn btn-info" onclick="publishExam()">🚀 نشر الامتحان</button>
-        <button class="btn btn-danger" onclick="deleteExam()">🗑️ حذف الامتحان</button>
-        <button class="btn btn-primary" onclick="location.href='dashboard.html'">العودة</button>
+        <button class="btn btn-primary" onclick="addQuestion()"> إضافة سؤال</button>
+        <button class="btn btn-success" onclick="saveExam()"> حفظ الامتحان</button>
+        <button class="btn btn-info" onclick="publishExam()"> نشر الامتحان</button>
+        <button class="btn btn-danger" onclick="deleteExam()"> حذف الامتحان</button>
 
         <!-- معرّف المادة -->
         <input type="hidden" id="course-id">
@@ -266,7 +282,11 @@
         /* قائمة الأسئلة الحالية */
         let questions = [];
         let currentExamId = null;
-
+  /* تسجيل الخروج */
+        async function logout() {
+            await fetch(API_URL + '/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '../login.html';
+        }
         /* حذف الامتحان الحالي */
         async function deleteExam() {
             if (!currentExamId) {
